@@ -1,0 +1,65 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\input{GrandMacros.tex}
+\input{Macro.tex}
+\usepackage{amsthm}
+\usepackage{xcolor}
+\newtheorem{remark}{Remark}
+\newtheorem{proposition}{Proposition}
+\usepackage{graphicx,verbatim,array,multicol, subfigure, color, lscape, mathrsfs}
+%\usepackage{psfrag, amsmath, amsfonts, epsfig, fancybox, setspace,soul, cancel,biometri}
+\usepackage{psfrag, amsmath, amsfonts, epsfig, fancybox, setspace, soul, amsthm, longtable, threeparttable, threeparttablex, makecell, xcolor, pdflscape, tabu, booktabs}
+\usepackage[normalem]{ulem}
+
+\usepackage[utf8]{inputenc}
+\setlength{\topmargin}{-.25in}
+\setlength{\oddsidemargin}{-0.4in}
+\setlength{\textwidth}{7.2in}
+\setlength{\textheight}{9.0in}
+\setlength{\unitlength}{1em}
+\parindent 16pt
+
+\def\varhat{\widehat{\var}}
+\def\pibar{\bar{\pi}}
+\newcommand{\indep}{\perp \!\!\! \perp}
+\newcommand{\maria}[1]{\textcolor{blue}{#1}}
+\newcommand{\mr}[1]{\textcolor{green}{#1}}
+\def\taubar{\bar{\tau}}
+
+\def\sg{^{\text{DICE}}}
+\def\sd{^{\text{DiD}}}
+\def\scd{^{\text{cDiD}}}
+\def\si{^{\text{ign.}}}
+
+\def\taug{\tauhat\sg}
+\def\tauv{\tauhat\sd}
+\def\tauc{\tauhat\scd}
+\def\taui{\tauhat\si}
+
+\def\biasg{\bbar\sg}
+\def\biasv{\bbar\sd}
+\def\biasc{\bbar\scd}
+\def\biasi{\bbar\si}
+
+\def\phati{\phat_i}
+\def\pihati{\pihat_i}
+\def\pihatzi{\pihat_{0i}}
+\def\mhati{\mhat_i}
+\def\muhatoi{\muhat_{1i}}
+\def\muhatzi{\muhat_{0i}}
+
+% Jessie is old
+\usepackage{setspace}
+\doublespacing
+%%%%%%
+
+
+\begin{document}
+
+Please find enclosed our manuscript entitled, ``Beyond parallel trends: unifying difference-in-differences, ignorability estimators, and synthetic controls." This paper provides a generalization for the workhorse methods in causal inference with a binary treatment in longitudinal data. The most commonly used methods in these settings are difference-in-differences and ignorability estimators, of which synthetic controls are a notable example. we propose a new estimator that generalizes these approaches, yielding the flexibility of the ignorability estimators and the robustness to unmeasured confounding of the difference-in-differences estimators. We show how the pre-existing methods can be thought of as special cases of our proposed estimator, which we call DICE, for difference in causal estimators. 
+
+We give the influence function for our estimator and propose an estimator based on cross-fitting, but it is straightforward from our development to use other methods for estimation -- for example, one could easily use the synthetic controls technology to yield a de-biased version of a synthetic control estimator. We also give simulation results which suggest that DICE is competitive with these alternative approaches when their identifying assumptions hold and outperforms them when their identifying assumptions fail. 
+
+Because of its ease of implementation, connection to these common approaches, and appealing flexibility and robustness, we think this estimator will be highly interesting to your readers. Thank you for your consideration, and we look forward to hearing from you.
+
+\end{document}

@@ -1,0 +1,508 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{enumerate}
+\usepackage{natbib}
+\usepackage{url} % not crucial - just used below for the URL 
+
+\usepackage{amsthm}
+\usepackage{amsfonts}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{pdflscape}
+\usepackage{longtable}
+
+%\pdfminorversion=4
+% NOTE: To produce blinded version, replace "0" with "1" below.
+\newcommand{\blind}{0}
+
+% DON'T change margins - should be 1 inch all around.
+\addtolength{\oddsidemargin}{-.5in}%
+\addtolength{\evensidemargin}{-1in}%
+\addtolength{\textwidth}{1in}%
+\addtolength{\textheight}{1.7in}%
+\addtolength{\topmargin}{-1in}%
+
+\input{GrandMacros.tex}
+\input{Macro.tex}
+
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+\newtheorem{prop}{Proposition}
+\def\bW{{\mathbf W}}
+\def\bw{{\mathbf w}}
+\def\bO{{\mathbf O}}
+\def\bX{{\mathbf X}}
+\def\bx{{\mathbf x}}
+\def\bYbar{\bar{\mathbf Y}}
+\def\bybar{\bar{\mathbf y}}
+\newcommand{\indep}{\perp \!\!\! \perp}
+\def\inv{^{-1}}
+\def\sg{^{\text{DICE}}}
+\def\sd{^{\text{DiD}}}
+\def\scd{^{\text{cDiD}}}
+\def\si{^{\text{ign.}}}
+\def\tauhat{\widehat{\tau}}
+\def\pihat{\widehat{\pi}}
+\def\sumin{\sum_{i=1}^n}
+
+
+
+\begin{document}
+
+%\bibliographystyle{natbib}
+
+\def\spacingset#1{\renewcommand{\baselinestretch}%
+{#1}\small\normalsize} \spacingset{1}
+
+\section{Proof of Proposition 1 (main result)} \label{app:prop-1}
+The proof proceeds by showing that the proposed estimator falls into the class of \textit{double machine learning} estimators of \cite{chernozhukov2018double}. First, we require a set of regularity conditions on the data-generating process. Define positive constants $C^*, c, \epsilon > 0$ and $\iota \in (0, 1)$.
+
+\begin{assumption} We have the following\label{asmp:dgp-reg} for $t = 0,1$:
+    \begin{enumerate}
+        \item $\left(E|Y_{it}|^q\right)^{1/q} \leq C^*$.
+        \item $\left\{E|Y_{it} - \mu_t(\bW{_it-1})|^2\right\}^{1/2} > c$.
+        \item $\max E\left[\{Y_{it} - \mu_t(\bW_{it-1})\}^2 | \bW_{it-1}\right] \leq C$.
+        \item $n\inv \sumin A_i \longrightarrow \iota$.
+    \end{enumerate}
+\end{assumption}
+
+And we require a few further conditions on the nuisance function estimation
+\begin{assumption}\label{asmp:nuisance-reg}
+     For nuisance functions $\eta(\bW_{i0}) = \{\mu_1(\bW_{i0}), \mu_0(\bW_{i-1}), \pi(\bW_{i0}), \pi_0(\bW_{i-1})\}$  and estimated versions $\etahat(\bW_{i0}) = \{\muhat_1(\bW_{i0}), \muhat_0(\bW_{i-1}), \pihat(\bW_{i0}), \pihat_0(\bW_{i-1})\}$, we have \\
+     $\left\{E|\etahat(\bW_{i0}) - \eta(\bW_{i0})|^q\right\}^{1/q} < C^*, \left\{E|\etahat(\bW_{i0}) - \eta(\bW_{i0})|^2\right\}^{1/2} = o_p(1),$ and $\max E\{\pihat(\bW_{i0}) - 1/2\} \leq 1/2 - \epsilon, \max E\{\pihat_0(\bW_{i-1}) - 1/2\} \leq 1/2 - \epsilon$.
+\end{assumption}
+
+Under these conditions, we have that the two components of $\tauhat$ are estimators of the form of \cite{chernozhukov2018double}, which implies that $\tauhat$ also falls into the same class of estimators:
+\begin{align*}
+    \tauhat &= \tauhat^{\text{ign.}}_1 - \tauhat^{\text{ign.}}_0\\
+    \tauhat^{\text{ign.}}_1 &= n_1\inv\sumin \phi^{\text{ign.}}_1(\bO_i, \tau^{\text{ign.}}, \etahat)+ \tau^{\text{ign.}}\\
+    &= n_1\inv\sumin \left[Y_{i1}A_i - \frac{(1-A_i)\pihat(\bW_{i0})Y_{i1} + \{A_i - \pihat(\bW_{i0})\}\muhat_1(\bW_{i0})}{1-\pihat(\bW_{i0})}\right] \\
+    \tauhat^{\text{ign.}}_0 &= n_1\inv\sumin \phi^{\text{ign.}}_0(\bO_i, \tau^{\text{ign.}}_0, \etahat) + \tau^{\text{ign.}}_0\\
+    &= n_1\inv\sumin\left[Y_{i0}A_i +  \frac{(1-A_i)\pihat_0(\bW_{i-1})Y_{i0} + \{A_i - \pihat_0(\bW_{i-1})\}\muhat_0(\bW_{i-1})}{1-\pihat_0(\bW_{i-1})}\right]
+\end{align*}
+where $\tau^{\text{ign.}} = E(Y_{i1} |  A_i = 1) -  E\left\{E(Y_{i1} | \bW_{i0}, A_i = 0) | A_i = 1 \right\}$, and $\tau^{\text{ign.}}_0 = E(Y_{i0} |  A_i = 1) -  E\left\{E(Y_{i0} | \bW_{i-1}, A_i = 0) | A_i = 1 \right\}$.
+These estimators satisfy Neyman orthogonality (see Definition 2.1 in \cite{chernozhukov2018double}) such that
+\begin{align*}
+    &E\left\{ \phi^{\text{ign.}}_1(\bO,\tau^{\text{ign.}}, \eta) \right\} = 0\\
+    &E\left\{ \phi^{\text{ign.}}_0(\bO,\tau^{\text{ign.}}_0, \eta) \right\} = 0\\
+    &\partial_\etatilde E\left\{ \phi^{\text{ign.}}_1(\bO,\tau^{\text{ign.}}, \eta) \right\} [\etatilde - \eta] = 0\\
+    &\partial_\etatilde E\left\{ \phi^{\text{ign.}}_0(\bO,\tau^{\text{ign.}}_0, \eta) \right\} [\etatilde - \eta] = 0 \qquad \text{for all } \etatilde \in \Tsc_{\etatilde}
+\end{align*}
+where $\Tsc_{\etatilde}$ is a properly shrinking neighborhood of the true nuisance functions $\eta$ and 
+\[\partial_\eta E\left\{ \phi^{\text{ign.}}_1(\bO,\tau^{\text{ign.}}, \eta) \right\} [\etatilde - \eta]
+\] is the limit of the pathwise derivative
+\begin{align*}
+    \partial_\etatilde E\left\{ \phi(\bO,\tau,\eta) \right\} [\etatilde - \eta] &= \lim_{r \rightarrow0} \partial_r \left[ E\left\{ \phi(\bO,\tau,\eta + r(\etatilde - \eta)) \right\}\right].
+\end{align*}
+
+Thus, because $\tauhat = \tauhat^{\text{ign.}}_1 - \tauhat^{\text{ign.}}_0$ and the influence function for $\tau$, defined in (3), %\eqref{phi} 
+is the difference between these two $\phi(\bO) = \phi(\bO, \tau, \eta) = \phi^{\text{ign.}}_1(\bO,\tau^{\text{ign.}}, \eta) - \phi^{\text{ign.}}_0(\bO,\tau^{\text{ign.}}_0, \eta)$, we obtain Neyman orthogonality for the DICE estimator
+\begin{align*}
+    &E\left\{ \phi(\bO,\tau, \eta) \right\} = 0\\
+    &\partial_\eta E\left\{ \phi(\bO,\tau, \eta) \right\} [\etatilde - \eta] = 0.
+\end{align*}
+This, along with the regularity conditions in Assumptions \ref{asmp:dgp-reg} and \ref{asmp:nuisance-reg}, ensures the results in the main text.
+
+% Here we prove the main result of the asymptotic distribution of the gDiD estimator. 
+% \begin{align*}
+%     \nhalf (\tauhat - \tau) &= \frac{\nhalf}{n_1}\sumin \left[Y_{i1}A_i - \frac{(1-A_i)\pihat(\bW_{i0})Y_{i1} + \{A_i - \pihat(\bW_{i0})\}\muhat_1(\bW_{i0})}{1-\pihat(\bW_{i0})} - \right.\\
+%     &\qquad\qquad \left.Y_{i0}A_i +  \frac{(1-A_i)\pihat_0(\bW_{i-1})Y_{i0} + \{A_i - \pihat_0(\bW_{i-1})\}\muhat_0(\bW_{i-1})}{1-\pihat_0(\bW_{i-1})}\right] - \tau\\
+%     &= \delta_1 + \delta_0 + \nnhalf\sumin \phi(\bO_i) + o_p(1)
+% \end{align*}
+% where 
+% \begin{align*}
+%     \delta_1 = \frac{\nhalf}{n_1}\sumin\left[\frac{(1-A_i)\pi(\bW_{i0})Y_{i1} + \{A_i - \pi(\bW_{i0})\}\mu_1(\bW_{i0})}{1-\pi(\bW_{i0})} - \frac{(1-A_i)\pihat(\bW_{i0})Y_{i1} + \{A_i - \pihat(\bW_{i0})\}\muhat_1(\bW_{i0})}{1-\pihat(\bW_{i0})}\right]
+% \end{align*}
+% is a remainder term for the estimation of the ignorability ATT of $Y_{i1}$ conditional on $\bW_{i0}$, and 
+% \begin{align*}
+%     \delta_0 = \frac{\nhalf}{n_1}\sumin\left[\frac{(1-A_i)\pihat_0(\bW_{i-1})Y_{i0} + \{A_i - \pihat_0(\bW_{i-1})\}\muhat_0(\bW_{i-1})}{1-\pihat_0(\bW_{i-1})} - \frac{(1-A_i)\pi_0(\bW_{i-1})Y_{i0} + \{A_i - \pi_0(\bW_{i-1})\}\mu_0(\bW_{i-1})}{1-\pi_0(\bW_{i-1})}\right]
+% \end{align*}
+% is the remainder term for the estimation of the ignorability ATT of $Y_{i0}$ conditional on $\bW_{i-1}$. 
+
+% It has already been shown \cite{chernozhukov2018double, chernozhukov2017double} that these remainder terms for the ATT are asymptotically negligible when using the cross-fitting scheme we employ:
+% \begin{align*}
+%     \delta_0 = o_p(1), \qquad \delta_1 = o_p(1).
+% \end{align*}
+% Therefore, we have 
+% \begin{align*}
+%     \nhalf (\tauhat - \tau) = \nnhalf\sumin \phi(\bO_i) + o_p(1)
+% \end{align*}
+% which yields the result.
+
+\section{Multiplier bootstrap variance estimation}\label{app:bootstrap}
+
+In the text, we give plug-in estimators for the variance of $\tauhat$. In this section, we review the use of multiplier bootstrap estimators for the variance. 
+
+\subsection{Standard iid setting}
+The multiplier bootstrap proceeds by generating $n$ independent random variables $\bG = (G_i)_{i=1, ..., n}$ such that $E(G_i) = 1$ and $\var(G_i) = 1$. Then one bootstrap replicate can be computed as
+\begin{align*}
+    \tauhat^*_\bG = n_1\inv\sumin G_i \phihat(\bO_i).
+\end{align*}
+It is easy to see that $E(\tauhat^*_\bG | \bO) = n_1\inv\sumin \phihat(\bO_i) = \tauhat$, and $\var(\tauhat^*_\bG | \bO) = n_1^{-2}\sumin \phihat(\bO_i)^2$. So, $\var\{\nhalf(\tauhat_\bG^* - \tauhat)\}$ converges to $\sigma^2$ conditional on $\bO$. Therefore, the multiplier bootstrap may be used as an alternative to the plug-in estimator (7). %\eqref{sigmahat}. 
+Operationally, this means generating a large number of replications $B$ of $\bG: \{\bG_b\}_{b = 1, .., B}$, yielding a large set of estimates $\{\tauhat^*_{\bG_b}\}_{1, ..., B}$. One may then construct a confidence interval for $\tau$ based on the quantiles of $\{\tauhat^*_{\bG_b}\}_{1, ..., B}$ or by estimating $\sigma^2$ as $\var\{\tauhat^*_{\bG_b}\}_{1, ..., B}$.
+
+\subsection{Clustered data setting}
+
+The multiplier bootstrap in the clustered data setting is very similar as in the iid setting, except that we now construct $C$ independent random variables $\bG = (G_j)_{j = 1, ..., C}$ and construct the bootstrap estimators as
+\begin{align*}
+    \tauhat_\bG = C\inv\sum_{j=1}^C G_j \phitilde(\bO_j).
+\end{align*}
+It is again easy to see that $E(\tauhat^*_\bG | \bO) = C\inv\sumin \phihat(\bO_j) = \tauhat$, and $\var(\tauhat^*_\bG | \bO) = C^{-2}\sum_{j=1}^C\phitilde(\bO_j)^2$. It is again straightforward to show that $C^{-1/2}(\tauhat^*_\bG - \tauhat) | \bO \longrightarrow N(0, \zeta^2).$
+
+\section{Parametric nuisance function estimation}\label{app:parametric}
+
+As noted in the text, in some cases we may wish to estimate all nuisance functions using parametric models (e.g. generalized linear models) and avoid data splitting altogether (e.g., if sample size is too small to feasibly allow sample splitting). In this case the asymptotic variance of the estimator depends on whether the models are correctly specified or not. However, regardless of whether the models were correctly specified, the asymptotic variance has a simple form assuming that the nuisance parameters and estimator were the solutions to estimating equations taking the form:
+\begin{align*}
+\mathbb{P}_n\begin{bmatrix}
+m(\bO; \bbetahat) \\
+\phi(\bO, \tauhat, \bbetahat),  
+\end{bmatrix} = \mathbb{P}_n\left\{\varphi(\bO; \bthetahat)\right\} = 0
+\end{align*}
+where $\mathbb{P}_n\{f(\bO)\} = n\inv\sumin f(\bO_i)$, $\bbetahat$ is a finite-dimensional parameter, $m(\bO, \bbeta)$ is the estimating equation for the nuisance functions, $\varphi = (m, \phi)$, and $\bthetahat = (\tauhat, \bbetahat)$.  
+For example, in the two time-period case, $m$ may be an estimating function, such as a score equation, for a series of models for $\eta = (\mu_1, \mu_0, \pi, \pi_0)$ parameterized by the finite-dimensional vector $\bbeta$. And $\phi$ is the estimated efficient influence function (3) %\eqref{phi} 
+that plugs in nuisance function estimates parameterized by $\bbetahat$. Then, by Theorem 5.41 in van der Vaart (\cite{van2000asymptotic}):
+\begin{align*}
+\bthetahat - \btheta &= \begin{bmatrix}
+\bbetahat \\
+\tauhat
+\end{bmatrix} - \begin{bmatrix}
+\bbeta \\
+\tau
+\end{bmatrix} \\
+&= \mathbb{P}_n\left\{-\left(\frac{\partial\mathbb{E}[\varphi(\bO; \btheta)]}{\partial \btheta}\right)^{-1}\varphi(\bO; \btheta) \right\} + o_p(1 / \sqrt{n})
+\end{align*}
+%
+and, therefore, the asymptotic variance of $\bthetahat$ is given by:
+\begin{align*}
+\left(\frac{\partial\mathbb{E}[\varphi(\bO; \btheta)]}{\partial \btheta}\right)^{-1}\mathbb{E}[\varphi(\bO; \btheta) \varphi(\bO; \btheta) ^\top]\left(\frac{\partial\mathbb{E}[\varphi(\bO; \btheta)]}{\partial \btheta}\right)^{-1}
+\end{align*}
+%
+The variance can be estimated by plugging-in the empirical counterparts (i.e. the sandwich estimator), and the variance estimate of $\hat{\tau}$ is given by the final diagonal element of this estimated matrix. We refer to \cite{van2000asymptotic} for more technical details.
+
+\section{Extensions}\label{extensions-section}
+
+\subsection{Staggered adoption and group-time treatment effects} \label{staggered}
+
+In settings where units may adopt or be exposed to the treatment at different times (the so-called staggered adoption setting), the basic framework of generalized DiD may be extended to estimate ATTs that capture potentially heterogeneous treatment effects over time. We first establish some additional notation.
+
+Let $\bA_i = (A_{it})_{t=1, ..., T}$ be a vector of treatment indicators over time, where now time is indexed from $t = 1$ to $t = T$. Let $\Asc_i$ be the time of adoption $\Asc_i = \min_{A_{it} = 1} t$ if any $A_{it} = 1$ and is $\infty$ otherwise, and let $\Psc_i = \Asc_i - 1$ be the last pre-period time point. We also redefine the counterfactuals so that they potentially depend on the entire treatment history prior to the current time, $Y_{it}(\babar_t)$ for $\babar_t = (a_s)_{s = 1, .., t}$, and let $\Asc_{\babar_t}$ be the implied time of adoption for a given treatment history $\babar_t$: $\Asc_{\babar_t} = \min_{a_s = 1} s$. Define $\bAbar_{it} = (A_{is})_{s =1 ,..., t}$, and let $\Psc_{\babar_t} = \Asc_{\babar_t} - 1$.
+
+Then we may define the group-time treatment effect
+\begin{align*}
+    \tau_{\babar_t} = E\{Y_{it}(\babar_t) - Y_{it}(\bzero_t) | \bAbar_{it} = \babar_t\}.
+\end{align*}
+Notice that $\tau_{\babar_t}$ actually generalizes the estimands considered in \cite{callaway2021difference} as it places no restrictions on the treatment history. That is, we do not require that once a unit is treated it remains treated. 
+
+The assumptions required to identify $\tau_{\babar_t}$ are as follows. First, we update the consistency assumption for the new counterfactuals,
+
+\begin{assumption}[Consistency, staggered adoption setting]\label{asmp:consistency-sa}
+    $Y_{it}(\babar_t) = Y_{it} \text{ when } \bAbar_t = \babar_t.$
+\end{assumption}
+\begin{assumption}[No anticipation, staggered adoption setting]\label{asmp:anticipation-sa}
+    $Y_{is}(\babar_t) = Y_{is},  \text{ when } s < \Asc(\babar_t)$.
+\end{assumption}
+\begin{assumption}[Positivity, staggered adoption setting]\label{asmp:positivity-sa}
+    $P\left\{ \pi_{\babar_t}(\bW_{i\Psc_{\babar_t}}) < 1 - \epsilon\right\} = 1$, for $\pi_{\babar_t}(\bw) = P(\bAbar_{it} = \babar_t | \bW_{i\Psc_{\babar_t}} = \bw)$.
+\end{assumption}
+\begin{assumption}[Stable bias, staggered adoption setting]\label{stable-bias-sa}
+    \begin{align*}
+    \begin{aligned}
+    &E\left[E\left\{Y_{it}(\bzero_t) | \bW_{i\Psc_{\babar_t}}, \bAbar_{it} = \babar_t\right\} - E\left\{Y_{it} | \bW_{i\Psc_{\babar_t}}, \bAbar_{it} = \bzero_t \right\} | \bAbar_{it} = \babar_t\right] = \\
+    &\qquad E\left[E\left\{Y_{i\Psc_{\babar_t}} | \bW_{i\Psc_{\babar_t}-1}, \bAbar_{it} = \babar_t\right\} - E\left\{Y_{i\Psc_{\babar_t}} | \bW_{i\Psc_{\babar_t}-1}, \bAbar_{it} = \bzero_t\right\} | \bAbar_{it} = \babar_t\right].
+    \end{aligned}
+\end{align*}
+\end{assumption}
+These assumptions directly generalize Assumptions 1, 2, 3, and 4 %\ref{asmp:consistency}, \ref{asmp:anticipation}, \ref{asmp:positivity}, and \ref{stable-bias} 
+and serve the same purposes. Under Assumptions \ref{asmp:consistency-sa}, \ref{asmp:anticipation-sa}, \ref{asmp:positivity-sa}, and \ref{stable-bias-sa}, the group-time ATT $\tau_{\babar_t}$ may be estimated from the observed data via the following functional
+\begin{align}
+\begin{aligned}
+    E\{Y_{it}(\babar_t) - Y_{it}(\bzero_t) | \bAbar_{it} = \babar_t\} &= E(Y_{it} | \bAbar_{it} = \babar_t) - E\left\{ E(Y_{it} | \bW_{i0}, A_i = 0) | \bAbar_{it} = \babar_t \right\} - \\
+    &\qquad E(Y_{i\Psc_{\babar_t}} | \bAbar_{it} = \babar_t) + E\left\{ E(Y_{i\Psc_{\babar_t}} | \bW_{i-1}, A_i = 0) | \bAbar_{it} = \babar_t \right\}
+    \end{aligned}\label{grouptime-tau-identified}
+\end{align}
+
+The influence function and estimation for \eqref{grouptime-tau-identified} follow directly from Section 2.4, %\ref{if-and-estimation}, 
+and the asymptotics follow precisely the same arguments as in that section. 
+
+We can also aggregate these functionals over time, following \cite{callaway2021difference}. Let $\Xi_t \subset \{0, 1\}^t$ be a set of treatment histories such that 
+\begin{align*}
+    \Xi_t = \left\{ \abar_t : P(\Abar_{it} = \babar_t) > 0 \text{ and Assumptions \ref{asmp:consistency-sa}, \ref{asmp:anticipation-sa}, \ref{asmp:positivity-sa}, and \ref{stable-bias-sa} hold.}\right\}
+\end{align*}
+Further let $\bomega_t = \{\omega_{\babar_t}\}_{\babar_t \in \Xi_t}$ be a set of weights defined over the elements $\Xi_t$. Then we can define aggregated treatment effects as
+\begin{align}\label{aggregated-effects}
+    \tau_{\bomega_t} = \sum_{\babar_t \in \Xi_t} \omega_{\babar_t} \tau_{\babar_t}
+\end{align}
+Examples of weights leading to interpretable treatment effects include, the average effect of the intervention in year $t$ among units that are treated at year $t$, given by $\omega_{\babar_t} = I\{a_t = 1\}/\sum_{\babar_t \in \Xi_t}I\{a_t = 1\}$. Another example is the effect of the intervention in time $t$ among units that adopted treatment at time $s$, given by $\omega_{\babar_t} = I\{\Asc(\babar_t) = s\}/\sum_{\babar_t \in \Xi_t}I\{\Asc(\babar_t) = s\}$. A final example is the effect of the intervention at time $t$ among units that adopted treatment at time $s$ and were also treated at time $t$, given by $\omega_{\babar_t} = I\{\Asc(\babar_t) = s, a_t = 1\}/\sum_{\babar_t \in \Xi_t}I\{\Asc(\babar_t) = s, a_t = 1\}$.
+
+\begin{remark}
+    Just as in Section 2.3, %\ref{prev-approaches}, 
+    if the pre-period outcomes are omitted from the covariate vector, then Assumption \ref{stable-bias-sa} reduces to an assumption similar to the parallel trends assumption of \cite{callaway2021difference}. However, we are using a generalized version of their estimand allowing identification of treatment effects when units may switch between treatment and control group unrestrictedly. 
+\end{remark}
+
+
+
+\subsection{Clustered treatment assignment} \label{clustered-design}
+
+In many settings we observe clusters $j = 1, ..., C$; and units $i = 1, ..., n_j$ within each group, where the $j$th of $C$ clusters has $n_j$ observations indexed by $i$. Treatment $A_j$ is then assigned to all units within each cluster. We assume that the data in the $j$th cluster $\bO_j = \left\{Y_{ji1}(0), Y_{ji1}(1), \bX_{ji}, A_j, \bYbar_{ji0}\right\}$ is independent of the data in the $k$th cluster ($k \neq j$), $\bO_k = \left\{Y_{ki1}(0), Y_{ki1}(1), \bX_{ki}, A_k, \bYbar_{ki0}\right\}$, and, for simplicity, we assume that unit-cluster assignment is fixed (i.e. units cannot change clusters). We define the ATT at time-period $t = 1$ to be:
+\begin{align}\label{clustered-tau}
+    \tau = E\{Y_{ji1}(1) - Y_{ji1}(0) | A_j = 1\}.
+\end{align}
+The outcome in this setting may depend on characteristics of the individual observation captured in $\bWbar_{ji0} = (\bX_{ji}, \bYbar_{ji0}),$ and it may also depend on characteristics of the other members of the cluster $\{\bWbar_{jk0} : k \neq i\}$. Define a set of cluster-level summary variables $\bWtilde_{j0}, \bWtilde_{j-1}$ -- e.g., $\bWtilde_{jt} = n_j\inv\sum_{i=1}^{n_j}\bW_{jit}$ -- and collect both the individual- and cluster-level information into the vector $\bV_{jit} = (\bW_{jit}, \bWtilde_{jt})$. Let $N_1 = \sum_{j=1}^C n_jA_j$ be the total number of treated observations. Then we can write an influence-function based estimator for \eqref{clustered-tau} as
+\begin{align}
+    \begin{aligned}
+    \tauhat &= N_1\inv\sum_{j=1}^C \sum_{i=1}^{n_j} \left[Y_{ji1}A_j - \frac{(1-A_j)\phat(\bWtilde_{j0})Y_{ji1} + \{A_j - \phat(\bWtilde_{j0})\}\mhat_1(\bV_{ji0})}{1-\phat(\bWtilde_{j0})} - \right.\\
+    &\qquad\qquad \left.Y_{ji0}A_j +  \frac{(1-A_j)\phat_0(\bWtilde_{j-1})Y_{ji0} + \{A_j - \phat_0(\bWtilde_{j-1})\}\mhat_0(\bV_{ji-1})}{1-\phat_0(\bWtilde_{j-1})}\right]= C\inv\sum_{j=1}^C \phitilde(\bO_j)
+\end{aligned}\label{clustered-tauhat}
+\end{align}
+where $\phat(\bv)$ is an estimate of $ P(A_j = 1 | \bV_{ji0} = \bv)$, $\phat_0(\bv)$ is an estimate of $P(A_j = 1 | \bV_{ji-1} = \bv)$, and $\phitilde(\bO_j)$ is an uncentered version of 
+\begin{align*}
+    \phi(\bO_j) &= \frac{C}{N_1}\sum_{i=1}^{n_j} \left[Y_{ji1}A_j - \frac{(1-A_j)p(\bV_{ji0})Y_{ji1} + \{A_j - p(\bV_{ji0})\}m_1(\bV_{ji0})}{1-p(\bV_{ji0})} - \right.\\
+    &\qquad\qquad \left.Y_{ji0}A_j +  \frac{(1-A_j)p_0(\bV_{ji-1})Y_{ji0} + \{A_j - p_0(\bV_{ji-1})\}m_0(\bV_{ji-1})}{1-p_0(\bV_{ji-1})} - \tau\right],
+\end{align*}
+
+\begin{prop}
+    Under Assumptions \ref{asmp:consistency-cl}, \ref{asmp:anticipation-cl}, \ref{asmp:positivity-cl}, \ref{stable-bias-cl}, \ref{asmp:dgp-reg-cl}, and \ref{asmp:nuisance-reg-cl}, 
+    \begin{align*}
+        C^{-1/2}(\tauhat - \tau) \longrightarrow N(0, \zeta^2)
+    \end{align*}
+    for $\zeta^2 = E\{\phi(\bO_j)^2\}$.
+\end{prop}
+Proof given in Appendix \ref{app:clustered}. This proposition states that the estimator under clustered treatment assignment has a similar asymptotic distribution to the result in Proposition 1 in the main text, the distribution for the estimator in the iid case. A plug-in version of $\zeta^2$ may be computed just as in (7), %\eqref{sigmahat}, 
+but we also show in Appendix \ref{app:bootstrap} that a multiplier bootstrap estimator may equivalently be used.
+
+\subsection{Other treatment effects} \label{other-trt-effects}
+Traditional DiD and the parallel trends assumption have been engineered specifically to estimate the ATT, but our alternative formulation of the stable bias assumption opens the door to estimating many other, equally or more relevant effects. For example, the Centers of Medicare \& Medicaid Services may implement a voluntary intervention that is adopted by only a subset of eligible insurance plans participating in the Medicare Advantage program. The ATT estimates the expected effect of the program if other similar plans also adopted the intervention. However, policymakers may also be interested in the effect if all plans were to implement the intervention, which would be captured by the so-called \textit{average treatment effect} (ATE):
+\begin{align*}
+    \tau_{\text{ATE}} = E\{Y_{i1}(1) - Y_{i1}(0)\}.
+\end{align*}
+Similarly, in the example in Section 4, %\ref{section:real-data}, 
+we examine the effect of health system affilliation on quality of care delivered by physician organizations (POs) to Medicare beneficiaries. POs that affiliate with health systems tend to be larger and tend to have fewer racial and ethnic minority beneficiaries. Policymakers may not be interested particularly in this subset of POs but may prefer to estimate effects of health system affiliation in all POs.
+
+The assumptions needed to identify the ATE in the context of unmeasured confounding and the tools needed to estimate it are nearly identical as to the ATT, which we explored in detail above. The positivity assumption (Assumption 3) %\ref{asmp:positivity} 
+must be updated to be a little stricter, requiring positive probability of being either treated or untreated for all covariate strata, and the stable bias assumption must also be updated:
+\begin{assumption}[Positivity, ATE]
+    $P\{\epsilon < \pi(\bW_{i0}) < 1 - \epsilon\} = 1$
+\end{assumption}
+\begin{assumption}[Stable bias, ATE]
+\begin{align*}
+    E\left\{E(Y_{i1} | A = 1, \bW_{i0}) -  E(Y_{i1} | A = 0, \bW_{i0})\right\} - \tau_{\text{ATE}} &= 
+    E\left\{E(Y_{i0} | A = 1, \bW_{i-1}) -  E(Y_{i0} | A = 0, \bW_{i-1})\right\}.
+    \end{align*}
+\end{assumption}
+Under these two assumptions, as well as Assumptions 1 and 2, %\ref{asmp:consistency} and \ref{asmp:anticipation}, 
+we may estimate the ATE in a manner analogous to the ATT.
+
+\begin{remark}
+    While we argue that alternative estimands -- like the ATE -- may have more policy relevance in some cases, stable bias assumptions for these alternatives are generally stronger assumptions than for the ATT. Intuitively, pre-treatment data arguably provides information about $Y_{i1}(0)$; however, it is a stronger assumption to say that they provide information about $Y_{i1}(1)$. For causal estimands such as the ATE that effectively require imputing $Y_{i1}(1)$ for untreated units, the plausibility of the assumption that $Y_{it}(0)$ (for $t < 1$) can inform post-treatment biases with respect to averages of these unobserved counterfactuals is an open area of research. 
+\end{remark}
+
+\section{Proof of Proposition 2 (clustered treatment assignment)}\label{app:clustered}
+
+The primary difference between the proof of Proposition 2 and Proposition 1 is the presence of clustering. We thus first establish that the number of clusters grows with sample size:
+\begin{assumption}
+    $C \rightarrow \infty$. 
+\end{assumption}
+Next, we restate the identifiability conditions (Assumptions 1, 2, 3, and 4) %\ref{asmp:consistency}, \ref{asmp:anticipation}, \ref{asmp:positivity}, and \ref{stable-bias}) 
+in the clustered data setting.
+\begin{assumption}[Consistency, clustered data setting]\label{asmp:consistency-cl}
+    $Y_{ji1}(a) = Y_{ji1} \text{ when } A_j = a, a = 0, 1.$
+\end{assumption}
+\begin{assumption}[No anticipation, clustered data setting]\label{asmp:anticipation-cl}
+    $Y_{jit}(a) = Y_{jit}, a = 0, 1; t < 1.$
+\end{assumption}
+\begin{assumption}[Positivity, clustered data setting]\label{asmp:positivity-cl}
+    $P\left\{ p(\bWtilde_{j0}) < 1 - \epsilon\right\} = 1$ for some $\epsilon > 0$.
+\end{assumption}
+\begin{assumption}[Stable bias, clustered data setting]\label{stable-bias-cl}
+    \begin{align*}&E\left[E\left\{Y_{ji1}(0) | \bV_{ji0}, A_i = 1\right\} - E\left\{Y_{ji1} | \bV_{ji0}, A_i = 0 \right\} | A_i = 1\right] = \\
+    &\qquad E\left[E\left\{Y_{ji0} | \bV_{ji-1}, A_i = 1\right\} - E\left\{Y_{ji0} | \bV_{ji-1}, A_i = 0\right\} | A_i = 1\right].\end{align*}
+\end{assumption}
+These are mere extensions to the clustered data setting and do not introduce any notable additional complexity. 
+Next, define cluster-level versions of the outcomes and mean functions
+\begin{align*}
+    Z_{jt} = \frac{C}{N_1}\sum_{i=1}^{n_j}Y_{jit}\\
+    \mbar_{jt} = \frac{C}{N_1}\sum_{i=1}^{n_j}m_t(\bV_{jit-1})
+\end{align*}
+where $N_1 = \sum_{j=1}^C n_jA_j$ is the total number of treatment observations. Then we can rewrite $\tauhat$ in terms of these aggregate values
+\begin{align*}
+    \tauhat &= C\inv\sum_{j=1}^C \left[Z_{j1}A_j - \frac{(1-A_j)\phat(\bWtilde_{j0})Z_{j1} + \{A_j - \phat(\bWtilde_{j0})\}\widehat{\mbar}_1}{1-\phat(\bWtilde_{j0})} - \right.\\
+    &\qquad\qquad \left.Z_{j0}A_j +  \frac{(1-A_j)\phat_0(\bWtilde_{j-1})Z_{j0} + \{A_j - \phat_0(\bWtilde_{j-1})\}\widehat{\mbar}_0}{1-\phat_0(\bWtilde_{j-1})}\right]\\
+    &= C\inv\sum_{j=1}^C \phitilde(\bO_j).
+\end{align*}
+We may now analyze $\tauhat$ in the same manner as for Proposition 1 in Appendix \ref{app:prop-1}. We first establish the primitive regularity conditions
+\begin{assumption} We have the following\label{asmp:dgp-reg-cl} for $t = 0,1$:
+    \begin{enumerate}
+        \item $\left(E|Z_{jt}|^q\right)^{1/q} \leq C^*$.
+        \item $\left\{E|Z_{jt} - \mbar_t|^2\right\}^{1/2} > c$.
+        \item $\max E\left[\{Z_{it} - \mbar_t\}^2 | \bV_{jit-1}\right] \leq C$.
+        \item $C\inv \sumin A_j \longrightarrow \iota$.
+    \end{enumerate}
+\end{assumption}
+And we adapt conditions on the nuisance function estimation
+\begin{assumption}[Nuisance function convergence, clustered data setting]\label{asymptotic-convergence-assump-cl}
+\begin{align*}
+    &E\left[ \left\{\widehat{\mbar}_1 - \mbar_1 \right\}^2 \right]^{1/2} \times E\left[ \left\{\phat(\bWtilde_{j0}) - \pi(\bWtilde_{j0} \right\}^2 \right]^{1/2} = o_p(C^{-1/2})\\
+    &E\left[ \left\{\widehat{\mbar}_0 - \mbar_0 \right\}^2 \right]^{1/2} \times E\left[ \left\{\pihat_0(\bW_{i-1}) - \pi_0(\bW_{i-1} \right\}^2 \right]^{1/2} = o_p(C^{-1/2})
+\end{align*}
+\end{assumption}
+\begin{assumption}\label{asmp:nuisance-reg-cl}
+     For nuisance functions $\eta(\bV_{ji0}) = \{\mbar_1, \mbar_0, p(\bWtilde_{j0}), p_0(\bWtilde_{j-1})\}$  and estimated versions $\etahat(\bV_{ji0}) = \{\widehat{\mbar}_1, \widehat{\mbar}_0, \phat(\bWtilde_{j0}), \phat_0(\bWtilde_{j-1})\}$, we have 
+     \begin{itemize}
+         \item $\left\{E|\etahat(\bV_{ji0}) - \eta(\bV_{ji0})|^q\right\}^{1/q} < C^*$
+         \item $\left\{E|\etahat(\bV_{ji0}) - \eta(\bV_{ji0})|^2\right\}^{1/2} = o_p(1)$
+         \item $\max E\{\phat(\bWtilde_{j0}) - 1/2\} \leq 1/2 - \epsilon, \max E\{\phat_0(\bWtilde_{j-1}) - 1/2\} \leq 1/2 - \epsilon$
+     \end{itemize}, 
+\end{assumption}
+
+The argument proceeds just as in Appendix \ref{app:prop-1}.
+
+
+\section{Complete simulation results}\label{app:sim-results}
+
+
+\subsection{Simulation one}\label{app:sim-1}
+
+We present additional results when setting $\zeta = 0.3, 0.5$. In these settings all ignorability-based estimators and DICE perform poorly due to limited overlap between the pre-treatment outcome levels in the treatment and control groups. See Table 1 for $\zeta = 0.3$ and Table 2 for $\zeta = 0.5$.
+
+\begin{table}\caption{Simulation study one results: $\zeta = 0.3$}
+\centering
+\begin{tabular}[t]{lllllllll}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{4}{c}{Linear} & \multicolumn{4}{c}{Nonlinear} \\
+\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){6-9}
+Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\midrule
+cDiD & -0.176 & 0.273 & 0.784 & 86.2 & -0.228 & 0.329 & 0.889 & 83\\
+DICE-0 & -0.179 & 0.272 & 0.791 & 85.7 & -0.218 & 0.316 & 0.872 & 83.3\\
+DiD & -0.197 & 0.304 & 0.963 & 88.7 & -0.209 & 0.319 & 0.964 & 86.7\\
+DICE-2 & 0.4 & 3.095 & 2.354 & 46.3 & 0.542 & 1.063 & 1.494 & 39.5\\
+DICE-1 & 0.406 & 0.57 & 1.233 & 67 & 0.39 & 0.502 & 1.003 & 59.2\\
+Ign-1 & -4.616 & 4.622 & 1.09 & 0 & -4.629 & 4.632 & 0.997 & 0\\
+Ign-2 & -7.245 & 7.71 & 2.373 & 0.7 & -7.134 & 7.166 & 1.752 & 0.3\\
+AugSynth & -9.854 & 9.896 & - & - & -9.772 & 9.819 & - & -\\
+\bottomrule
+\end{tabular}
+\caption{Simulation results comparing DICE to ignorability and DiD estimators in data-generating mechanism 1 with $\zeta = 0.3$. Performance over 500 simulations is measured in terms of bias, root mean squared error (RMSE), confidence interval length (CIL), and 95\% confidence interval coverage (``coverage").}
+\end{table}
+
+\begin{table}
+\centering
+\begin{tabular}[t]{lllllllll}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{4}{c}{Linear} & \multicolumn{4}{c}{Nonlinear} \\
+\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){6-9}
+Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\midrule
+cDiD & -0.189 & 0.28 & 0.786 & 84.2 & -0.231 & 0.337 & 0.896 & 80.3\\
+DICE-0 & -0.19 & 0.281 & 0.792 & 84.2 & -0.226 & 0.324 & 0.874 & 78.7\\
+DiD & -0.211 & 0.329 & 0.965 & 84.7 & -0.214 & 0.328 & 0.964 & 85.7\\
+DICE-1 & 0.632 & 0.911 & 1.48 & 50 & 0.606 & 0.833 & 1.359 & 46.2\\
+Ign-1 & -7.644 & 7.653 & 1.661 & 0 & -7.686 & 7.696 & 1.639 & 0\\
+AugSynth & -16.301 & 16.328 & - & - & -16.26 & 16.29 & - & -\\
+Ign-2 & -1.1e10 & 8.0e11 & 4.3e11 & 3 & 304 & 6421 & 1265 & 2.2\\
+DICE-2 & -3.9e10 & 2.1e12 & 1.1e12 & 39 & -7.1e10 & 2.1e12 & 1.3e12 & 34.9\\
+\bottomrule
+\end{tabular}
+\caption{Simulation results comparing DICE to ignorability and DiD estimators in data-generating mechanism 1 with $\zeta = 0.5$. Performance over 500 simulations is measured in terms of bias, root mean squared error (RMSE), confidence interval length (CIL), and 95\% confidence interval coverage (``coverage").}
+\end{table}
+
+\subsection{Simulation two}\label{app:sim-2}
+
+Table 3 presents all simulation results from all specifications explored for the second data-generating process.
+
+\begin{landscape}
+\begin{longtable}{lllllllllllll}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{4}{c}{Linear} & \multicolumn{4}{c}{Additive} & \multicolumn{4}{c}{Nonlinear} \\
+\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){6-9} \cmidrule(l{3pt}r{3pt}){10-13}
+Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\midrule
+\endfirsthead
+\multicolumn{13}{@{}l}{\textit{(continued)}}\\
+\toprule
+Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\midrule
+\endhead
+
+\endfoot
+\bottomrule
+\endlastfoot
+\addlinespace[0.3em]
+\multicolumn{13}{l}{\textbf{$\gamma = 0$: $\beta_t = \beta$}}\\
+\hspace{1em}AugSynth & 0.24 & 0.255 & 0.963 & 100 & - & - & - & - & 0.228 & 0.241 & 0.911 & 100\\
+\hspace{1em}DID & -0.001 & 0.087 & 0.351 & 94.8 & - & - & - & - & 0.019 & 0.093 & 0.357 & 94.6\\
+\hspace{1em}Ign-1 & 0.456 & 0.464 & 0.349 & 0 & - & - & - & - & 0.401 & 0.409 & 0.328 & 0\\
+\hspace{1em}Ign-2 & 0.315 & 0.327 & 0.344 & 5.8 & - & - & - & - & 0.285 & 0.297 & 0.321 & 6.4\\
+\hspace{1em}DICE-1 & 0.011 & 0.13 & 0.496 & 92.8 & - & - & - & - & 0.023 & 0.126 & 0.489 & 94.8\\
+\hspace{1em}DICE-2 & 0.005 & 0.126 & 0.486 & 94.6 & - & - & - & - & 0.023 & 0.121 & 0.467 & 94.8\\
+\hspace{1em}DICE-0 & -0.001 & 0.105 & 0.401 & 94 & - & - & - & - & 0.017 & 0.101 & 0.337 & 90.8\\
+\hspace{1em}sDID & -0.002 & 0.159 & 0.605 & 94.2 & - & - & - & - & 0.02 & 0.157 & 0.618 & 94.6\\
+\addlinespace[0.3em]
+\multicolumn{13}{l}{\textbf{$\gamma = 0$: $\beta_t - \beta_{t-1} = d$}}\\
+\hspace{1em}AugSynth & 0.425 & 0.439 & 1.701 & 100 & - & - & - & - & 0.413 & 0.424 & 1.651 & 100\\
+\hspace{1em}DID & 0.422 & 0.432 & 0.368 & 0.8 & - & - & - & - & 0.387 & 0.398 & 0.375 & 1\\
+\hspace{1em}Ign-1 & 0.593 & 0.603 & 0.445 & 0 & - & - & - & - & 0.493 & 0.503 & 0.406 & 0\\
+\hspace{1em}Ign-2 & 0.46 & 0.473 & 0.425 & 1.4 & - & - & - & - & 0.385 & 0.398 & 0.388 & 3.4\\
+\hspace{1em}DICE-1 & -0.066 & 0.168 & 0.616 & 93.4 & - & - & - & - & -0.083 & 0.169 & 0.593 & 93.8\\
+\hspace{1em}DICE-2 & -0.132 & 0.197 & 0.577 & 83.6 & - & - & - & - & -0.133 & 0.193 & 0.545 & 81.6\\
+\hspace{1em}DICE-0 & 0.244 & 0.266 & 0.418 & 38 & - & - & - & - & 0.188 & 0.212 & 0.344 & 45\\
+\hspace{1em}sDID & 0.019 & 0.148 & 0.606 & 96 & - & - & - & - & 0.001 & 0.156 & 0.618 & 96\\
+\addlinespace[0.3em]
+\multicolumn{13}{l}{\textbf{$\gamma_t = \gamma$: $\beta_t = \beta$}}\\
+\hspace{1em}AugSynth & 0.273 & 0.285 & 1.091 & 100 & 0.122 & 0.169 & 0.558 & 100 & 0.49 & 0.562 & 1.982 & 100\\
+\hspace{1em}DID & 0.833 & 0.837 & 0.336 & 0 & 0.103 & 0.148 & 0.427 & 84 & 0.398 & 0.422 & 0.547 & 17.4\\
+\hspace{1em}Ign-1 & 0.287 & 0.3 & 0.345 & 10.8 & 0.368 & 0.378 & 0.372 & 1.8 & 0.132 & 0.733 & 1.093 & 59.8\\
+\hspace{1em}Ign-2 & 0.281 & 0.296 & 0.344 & 12.2 & 0.337 & 0.35 & 0.366 & 4.8 & -1.766 & 40.604 & 8.424 & 66\\
+\hspace{1em}DICE-1 & -0.096 & 0.158 & 0.467 & 84.4 & -0.034 & 0.134 & 0.528 & 96 & -0.131 & 0.709 & 1.066 & 95\\
+\hspace{1em}DICE-2 & -0.081 & 0.157 & 0.483 & 89 & -0.055 & 0.138 & 0.497 & 93.2 & -1.969 & 40.105 & 8.262 & 94.4\\
+\hspace{1em}DICE-0 & 0.39 & 0.4 & 0.347 & 1.2 & 0.218 & 0.242 & 0.376 & 38.4 & 0.344 & 0.507 & 0.684 & 32.4\\
+\hspace{1em}sDID & 0.01 & 0.096 & 0.351 & 93.4 & -0.122 & 0.205 & 0.647 & 88 & 0.038 & 0.169 & 0.66 & 95\\
+\addlinespace[0.3em]
+\multicolumn{13}{l}{\textbf{$\gamma_t = \gamma$: $\beta_t - \beta_{t-1} = d$}}\\
+\hspace{1em}AugSynth & 0.434 & 0.448 & 1.736 & 100 & 0.437 & 0.456 & 1.75 & 100 & 0.609 & 0.692 & 2.452 & 100\\
+\hspace{1em}DID & 1.625 & 1.63 & 0.512 & 0 & 0.623 & 0.634 & 0.474 & 0 & 0.716 & 0.733 & 0.638 & 0.4\\
+\hspace{1em}Ign-1 & 0.561 & 0.572 & 0.446 & 0.6 & 0.631 & 0.641 & 0.474 & 0.2 & 0.088 & 4.598 & 2.06 & 36.6\\
+\hspace{1em}Ign-2 & 0.455 & 0.468 & 0.427 & 2.2 & 0.572 & 0.585 & 0.464 & 0.4 & 0.163 & 1.591 & 1.624 & 46.6\\
+\hspace{1em}DICE-1 & -0.202 & 0.242 & 0.507 & 64.4 & -0.098 & 0.178 & 0.589 & 89 & -0.314 & 4.506 & 1.999 & 96.2\\
+\hspace{1em}DICE-2 & -0.19 & 0.24 & 0.58 & 76.4 & -0.077 & 0.168 & 0.577 & 91 & -0.224 & 1.562 & 1.527 & 95.6\\
+\hspace{1em}DICE-0 & 1.01 & 1.018 & 0.489 & 0 & 0.573 & 0.584 & 0.414 & 0.4 & 0.682 & 0.736 & 0.652 & 7.1\\
+\hspace{1em}sDID & 0.396 & 0.406 & 0.366 & 1.2 & -0.081 & 0.179 & 0.656 & 93 & 0.195 & 0.252 & 0.688 & 83.4\\
+\addlinespace[0.3em]
+\multicolumn{13}{l}{\textbf{$\gamma_t - \gamma_{t-1} = c$: $\beta_t = \beta$}}\\
+\hspace{1em}AugSynth & 0.252 & 0.265 & 1.008 & 100 & 0.05 & 0.145 & 0.464 & 100 & 0.522 & 0.614 & 2.116 & 100\\
+\hspace{1em}DID & 1.38 & 1.385 & 0.468 & 0 & 0.283 & 0.307 & 0.451 & 32.6 & 0.654 & 0.677 & 0.697 & 3.2\\
+\hspace{1em}Ign-1 & 0.253 & 0.268 & 0.342 & 18.8 & 0.333 & 0.348 & 0.391 & 7.6 & 0.027 & 2.392 & 1.52 & 71.2\\
+\hspace{1em}Ign-2 & 0.255 & 0.27 & 0.343 & 17 & 0.303 & 0.319 & 0.385 & 12 & 0.027 & 1.793 & 1.433 & 76.8\\
+\hspace{1em}DICE-1 & -0.072 & 0.141 & 0.474 & 89.6 & -0.02 & 0.145 & 0.539 & 93.8 & -0.236 & 2.366 & 1.491 & 93.8\\
+\hspace{1em}DICE-2 & -0.069 & 0.14 & 0.476 & 89.8 & -0.033 & 0.139 & 0.505 & 94.2 & -0.177 & 1.77 & 1.347 & 93\\
+\hspace{1em}DICE-0 & 0.414 & 0.425 & 0.378 & 1.2 & 0.192 & 0.227 & 0.405 & 52.6 & 0.447 & 0.536 & 0.735 & 35.4\\
+\hspace{1em}sDID & 0.57 & 0.577 & 0.359 & 0 & -0.113 & 0.201 & 0.649 & 90 & 0.231 & 0.291 & 0.695 & 74.8\\
+\addlinespace[0.3em]
+\multicolumn{13}{l}{\textbf{$\gamma_t - \gamma_{t-1} = c$: $\beta_t - \beta_{t-1} = d$}}\\
+\hspace{1em}AugSynth & 0.44 & 0.452 & 1.759 & 100 & 0.381 & 0.41 & 1.525 & 100 & 0.584 & 0.696 & 2.37 & 100\\
+\hspace{1em}DID & 2.276 & 2.282 & 0.669 & 0 & 0.771 & 0.781 & 0.51 & 0 & 0.957 & 0.979 & 0.8 & 0.2\\
+\hspace{1em}Ign-1 & 0.47 & 0.483 & 0.434 & 2.4 & 0.527 & 0.539 & 0.488 & 0.8 & 0.292 & 0.563 & 1.065 & 52.4\\
+\hspace{1em}Ign-2 & 0.437 & 0.452 & 0.43 & 3.4 & 0.498 & 0.511 & 0.477 & 0.6 & 0.231 & 0.442 & 1.113 & 66.4\\
+\hspace{1em}DICE-1 & -0.181 & 0.23 & 0.535 & 72.4 & -0.089 & 0.177 & 0.591 & 91.4 & -0.108 & 0.472 & 1.045 & 96\\
+\hspace{1em}DICE-2 & -0.192 & 0.246 & 0.575 & 74.2 & -0.072 & 0.174 & 0.569 & 90.4 & -0.149 & 0.387 & 1.027 & 95\\
+\hspace{1em}DICE-0 & 1.029 & 1.039 & 0.544 & 0 & 0.5 & 0.517 & 0.441 & 2 & 0.737 & 0.805 & 0.771 & 12.3\\
+\hspace{1em}sDID & 1.016 & 1.022 & 0.423 & 0 & -0.071 & 0.183 & 0.659 & 94.2 & 0.375 & 0.412 & 0.745 & 48.8\\
+\addlinespace[0.3em]
+\multicolumn{13}{l}{\textbf{$\gamma_t - \gamma_{t-1} = c_t$: $\beta_t - \beta_{t-1} = d_t$}}\\
+\hspace{1em}AugSynth & 0.529 & 0.538 & 2.114 & 100 & 0.57 & 0.578 & 2.279 & 100 & 0.421 & 0.439 & 1.686 & 100\\
+\hspace{1em}DID & 0.793 & 0.807 & 0.574 & 0.2 & 0.475 & 0.492 & 0.492 & 3.4 & 0.078 & 0.174 & 0.629 & 92.2\\
+\hspace{1em}Ign-1 & 1.168 & 1.173 & 0.468 & 0 & 0.849 & 0.855 & 0.434 & 0 & 0.457 & 0.47 & 0.428 & 0.8\\
+\hspace{1em}Ign-2 & 0.54 & 0.55 & 0.395 & 0.2 & 0.535 & 0.543 & 0.391 & 0 & 0.21 & 0.242 & 0.398 & 39.2\\
+\hspace{1em}DICE-1 & 0.629 & 0.64 & 0.504 & 0 & 0.262 & 0.296 & 0.537 & 52.4 & -0.061 & 0.173 & 0.63 & 95\\
+\hspace{1em}DICE-2 & 0.001 & 0.136 & 0.511 & 93.2 & -0.03 & 0.131 & 0.522 & 95.4 & -0.271 & 0.327 & 0.644 & 62.8\\
+\hspace{1em}DICE-0 & 0.007 & 0.13 & 0.502 & 93 & 0.149 & 0.184 & 0.391 & 65.4 & -0.212 & 0.259 & 0.515 & 61.6\\
+\hspace{1em}sDID & -0.557 & 0.585 & 0.694 & 11.6 & -0.846 & 0.864 & 0.738 & 0.4 & -0.702 & 0.733 & 0.872 & 12\\*
+\caption{Simulation results comparing DICE to ignorability and DiD estimators in data-generating mechanism 2. Performance over 500 simulations is measured in terms of bias, root mean squared error (RMSE), confidence interval length (CIL), and 95\% confidence interval coverage (``coverage").}
+\end{longtable}
+\end{landscape}
+
+\bibliographystyle{plain}
+
+\bibliography{did-bib.bib}
+\end{document}

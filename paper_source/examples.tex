@@ -1,0 +1,108 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\input{GrandMacros.tex}
+\input{Macro.tex}
+\usepackage{amsthm}
+\usepackage{xcolor}
+\newtheorem{remark}{Remark}
+\newtheorem{proposition}{Proposition}
+\usepackage{graphicx,verbatim,array,multicol, subfigure, color, lscape, mathrsfs}
+%\usepackage{psfrag, amsmath, amsfonts, epsfig, fancybox, setspace,soul, cancel,biometri}
+\usepackage{psfrag, amsmath, amsfonts, epsfig, fancybox, setspace, soul, amsthm, longtable, threeparttable, threeparttablex, makecell, xcolor, pdflscape, tabu, booktabs}
+\usepackage[normalem]{ulem}
+
+\usepackage[utf8]{inputenc}
+\setlength{\topmargin}{-.25in}
+\setlength{\oddsidemargin}{-0.4in}
+\setlength{\textwidth}{7.2in}
+\setlength{\textheight}{9.0in}
+\setlength{\unitlength}{1em}
+\parindent 16pt
+
+\def\varhat{\widehat{\var}}
+\def\pibar{\bar{\pi}}
+\newcommand{\indep}{\perp \!\!\! \perp}
+\newcommand{\maria}[1]{\textcolor{blue}{#1}}
+\newcommand{\mr}[1]{\textcolor{green}{#1}}
+\def\taubar{\bar{\tau}}
+
+\def\sg{^{\text{DICE}}}
+\def\sd{^{\text{DiD}}}
+\def\scd{^{\text{cDiD}}}
+\def\si{^{\text{ign.}}}
+
+\def\taug{\tauhat\sg}
+\def\tauv{\tauhat\sd}
+\def\tauc{\tauhat\scd}
+\def\taui{\tauhat\si}
+
+\def\biasg{\bbar\sg}
+\def\biasv{\bbar\sd}
+\def\biasc{\bbar\scd}
+\def\biasi{\bbar\si}
+
+\def\phati{\phat_i}
+\def\pihati{\pihat_i}
+\def\pihatzi{\pihat_{0i}}
+\def\mhati{\mhat_i}
+\def\muhatoi{\muhat_{1i}}
+\def\muhatzi{\muhat_{0i}}
+
+\def\M{\mathbb{M}}
+
+% Jessie is old
+\usepackage{setspace}
+\doublespacing
+
+\begin{document}
+
+Let 
+\begin{align*}
+    Y_{i,t}(0) = \alpha_i + \epsilon_{i,t}
+\end{align*}
+where, for some scalar $a > 0$, $\alpha_i \sim U(-a, a), \epsilon_{i,t} \sim U(-a, a)$, and $A_{i} = I\{\alpha_i > \nu_i\}$ where $\nu_i \sim U(-a, a)$, and $\alpha_i, \epsilon_{i,t}, \nu_i$ are mutually independent.
+
+We want to see what this model implies about the stable bias assumption. The stable bias assumption states that
+\begin{align*}E\left[E\left\{Y_{i,1}(0) | \bYbar_{i,0}, A_i = 1\right\} - E\left\{Y_{i,1} | \bYbar_{i,0}, A_i = 0 \right\} | A_i = 1\right] = E\left[E\left\{Y_{i,0} | \bYbar_{i,-1}, A_i = 1\right\} - E\left\{Y_{i,0} | \bYbar_{i,-1}, A_i = 0\right\} | A_i = 1\right].\end{align*}
+
+We have that $\alpha_i | \bYbar_{i,0} \sim U\{\M_i^-(\bYbar_{i,0}), \M_i^+(\bYbar_{i,0})\}$ for $\M_i^-(\bYbar_{i,0}) = \max\{-a, m_{i,0} -a\}$ and $\M_i^+(\bYbar_{i,0}) = \min\{a, M_{i,0} + a\}$ where $m_{i,0} = \min \bYbar_{i,0}$ and $M_{i,0} = \max \bYbar_{i,0}$. Because $\nu_i$ is independent of everything else, we have the joint distribution of $\nu, \alpha$ conditional on $\bYbar_0$ as \begin{align*}
+    f_{\alpha \nu|\bYbar_0} = 
+        \frac{1}{2a} \times \frac{1}{\M_i^+(\bYbar_{i,0}) - \M_i^-(\bYbar_{i,0})} I\{\M_i^-(\bYbar_{i,0}) < \alpha < \M_i^+(\bYbar_{i,0})\}I\{-a < \nu < a\},
+\end{align*}
+and if we add the further condition that $A_i = 1$, we have
+ \begin{align*}
+    f_{\alpha \nu|\bYbar_0, A_i = 1} = 
+        \frac{1}{2a} \times \frac{1}{\M_i^+(\bYbar_{i,0}) - \M_i^-(\nu, \bYbar_{i,0})} I\{\M_i^-(\nu, \bYbar_{i,0}) < \alpha < \M_i^+(\bYbar_{i,0})\}I\{-a < \nu < a\},
+\end{align*}
+where $\M_i^-(\nu, \bY_{i,0}) = \max\{-a, m_{i,0}-a, \nu\}$ and $\M_i^+(\nu) = \min\{a, \bYbar_{i,0}+a, \nu\}$.
+That means we further have that 
+\begin{align*}
+    E\left\{Y_{i,1}(0) | \bYbar_{i,0}, A_i = 1\right\} &= E\left\{\alpha_i | \bYbar_{i,0}, A_i = 1\right\} \\
+    &= E\left\{\alpha_i | \bYbar_{i,0}, \alpha_i > \nu_i\right\}\\
+    &= \int_{-a}^a\int_{\nu}^a \alpha f_{\alpha \nu|\bY_0, A_i = 1} (\alpha, \nu; \bY_{i,0}) d\alpha d\nu\\
+    &= (2a)\inv\int_{-a}^a\int_{\M_i^-(\nu, \bY_{i,0})}^{\M_i^+(\bY_{i,0})} \frac{\alpha}{\M_i^+(\bY_{i,0}) - \M_i^-(\nu, \bY_{i,0})} d\alpha d\nu\\
+    &= (4a)\inv\int_{-a}^a \{\M_i^+(\bY_{i,0}) + \M_i^-(\nu, \bY_{i,0})\} d\nu\\
+    &=\M_i^+(\bY_{i,0})/2 + (4a)\inv\int_{-a}^{\M_i^-(\bY_{i,0})} \M_i^-(\bY_{i,0}) d\nu + (4a)\inv\int_{\M_i^-(\bY_{i,0})}^a \nu d\nu\\
+    &= \M_i^+(\bY_{i,0})/2 + (4a)\inv\M_i^-(\bY_{i,0})\{\M_i^-(\bY_{i,0}) + a\} + (8a)\inv\{a^2 - \M_i^-(\bY_{i,0})^2\}\\
+    &= \frac{(M_{i,0})_- + a}{2} + \frac{(m_{i,0})_+^2}{8a}.
+\end{align*}
+
+
+On the other hand, for the control group we have
+\begin{align*}
+    E\left\{Y_{i,1}(0) | \bYbar_{i,0}, A_i = 0\right\} &= E\left\{\alpha_i | \bYbar_{i,0}, A_i = 0\right\} \\
+    &= E\left\{\alpha_i | \bYbar_{i,0}, \alpha_i < \nu_i\right\}\\
+    &= (2a)\inv\int_{-a}^a\int_{\M_i^-(\bY_{i,0})}^{\M_i^+(\nu, \bY_{i,0})} \frac{\alpha}{\M_i^+(\nu, \bY_{i,0}) - \M_i^-(\bY_{i,0})} d\alpha d\nu\\
+       &= (4a)\inv\int_{-a}^a\{\M_i^+(\nu, \bY_{i,0}) + \M_i^-(\bY_{i,0})\} d\nu\\
+       &=(4a)\inv\int_{-a}^a\M_i^+(\nu, \bY_{i,0})d\nu + \M_i^-(\bY_{i,0})/2\\
+       &=(4a)\inv\int_{-a}^{\M_i^+(\bY_{i,0})}\nu d\nu + (4a)\inv\int_{\M_i^+(\bY_{i,0})}^a\M_i^+(\bY_{i,0}) d\nu + \M_i^-(\bY_{i,0})/2\\
+       &= \frac{\M_i^+(\bY_{i,0})^2 - a^2}{8a} + \frac{\M_i^+(\bY_{i,0})\{a - \M_i^+(\bY_{i,0})\}}{4a}+ \M_i^-(\bY_{i,0})/2\\
+       &= \frac{(m_{i,0})_+ - a}{2} - \frac{(M_{i,0})_-^2}{8a}.
+\end{align*}
+Then we can write the stable bias assumption as have
+\begin{align*}
+   &E\left[E\left\{Y_{i,1}(0) | \bYbar_{i,0}, A_i = 1\right\} - E\left\{Y_{i,1} | \bYbar_{i,0}, A_i = 0 \right\} | A_i = 1\right] = E\left[E\left\{Y_{i,0} | \bYbar_{i,-1}, A_i = 1\right\} - E\left\{Y_{i,0} | \bYbar_{i,-1}, A_i = 0\right\} | A_i = 1\right]\\ & = \frac{(M_{i,0})_- + a}{2} + \frac{(m_{i,0})_+^2}{8a} - \left\{\frac{(m_{i,0})_+ - a}{2} - \frac{(M_{i,0})_-^2}{8a}\right\} \\
+    &\qquad - \left\{\frac{(M_{i,-1})_- + a}{2} + \frac{(m_{i,-1})_+^2}{8a}\right\} + \frac{(m_{i,-1})_+ - a}{2} - \frac{(M_{i,-1})_-^2}{8a}\\
+    &= (m_{i,0})_+\{(m_{i,0})_+/8a - 1/2\} - (m_{i,-1})_+\{(m_{i,-1})_+/8a - 1/2\} + (M_{i,0})_-\{1/2 + (M_{i,0})_-/8a\}
+\end{align*}
+\end{document}

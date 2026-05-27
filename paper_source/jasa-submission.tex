@@ -1,0 +1,661 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{enumerate}
+\usepackage{natbib}
+\usepackage{url} % not crucial - just used below for the URL 
+
+\usepackage{amsthm}
+\usepackage{amsfonts}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{pdflscape}
+\usepackage{longtable}
+
+%\pdfminorversion=4
+% NOTE: To produce blinded version, replace "0" with "1" below.
+\newcommand{\blind}{0}
+
+% DON'T change margins - should be 1 inch all around.
+\addtolength{\oddsidemargin}{-.5in}%
+\addtolength{\evensidemargin}{-1in}%
+\addtolength{\textwidth}{1in}%
+\addtolength{\textheight}{1.7in}%
+\addtolength{\topmargin}{-1in}%
+
+\input{GrandMacros.tex}
+\input{Macro.tex}
+
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+\newtheorem{prop}{Proposition}
+\def\bW{{\mathbf W}}
+\def\bw{{\mathbf w}}
+\def\bO{{\mathbf O}}
+\def\bX{{\mathbf X}}
+\def\bx{{\mathbf x}}
+\def\bYbar{\bar{\mathbf Y}}
+\def\bybar{\bar{\mathbf y}}
+\newcommand{\indep}{\perp \!\!\! \perp}
+\def\inv{^{-1}}
+\def\sg{^{\text{DICE}}}
+\def\sd{^{\text{DiD}}}
+\def\scd{^{\text{cDiD}}}
+\def\si{^{\text{ign.}}}
+\def\tauhat{\widehat{\tau}}
+\def\pihat{\widehat{\pi}}
+\def\sumin{\sum_{i=1}^n}
+
+
+
+\begin{document}
+
+%\bibliographystyle{natbib}
+
+\def\spacingset#1{\renewcommand{\baselinestretch}%
+{#1}\small\normalsize} \spacingset{1}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\if1\blind
+{
+  \title{\bf Beyond parallel trends: unifying difference-in-differences, ignorability estimators, and synthetic controls}
+  \author{Denis Agniel,
+    Max Rubinstein,
+    Jessie Coe,
+    and
+    Maria DeYoreo \\
+    RAND}
+  \maketitle
+} \fi
+
+\if0\blind
+{
+  \bigskip
+  \bigskip
+  \bigskip
+  \begin{center}
+    {\LARGE\bf Beyond parallel trends: unifying difference-in-differences, ignorability estimators, and synthetic controls}
+\end{center}
+  \medskip
+} \fi
+
+\bigskip
+\begin{abstract}
+We propose a new method for estimating causal effects in longitudinal/panel data settings that we call difference in causal estimators (DICE). Our approach unifies two alternative approaches in these settings: ignorability estimators (e.g., synthetic controls) and difference-in-differences (DiD) estimators. We propose a new identifying assumption -- a stable bias assumption -- which generalizes the conditional parallel trends assumption in DiD, leading to the proposed DICE framework. This change gives DICE estimators the flexibility of ignorability estimators while maintaining the robustness to unobserved confounding of DiD. We also show how ignorability and DiD estimators are special cases of DICE. We then propose influence-function based estimators of the observed data functional that identifies the average treatment effect on the treated, allowing the use of double/debiased machine learning for estimation. We also show how DICE easily extends to include clustered treatment assignment and staggered adoption settings, and we discuss how the framework can facilitate estimation of other treatment effects beyond the average treatment effect on the treated. Finally, we provide simulations which show that DICE outperforms ignorability and DiD estimators when their identifying assumptions are not met, while being competitive with these special cases when their identifying assumptions are met. 
+\end{abstract}
+
+\noindent%
+{\it Keywords:} causal inference; unobserved confounding; longitudinal data
+\vfill
+
+\newpage
+\spacingset{1.9} % DON'T change the spacing!
+\section{Introduction}
+
+Researchers often use longitudinal or panel data to assess causal questions in public policy, economics, health services research, medicine, and other fields. These studies typically include units (e.g., employees, municipalities, patients) observed over time (e.g., months, quarters, years), where some units are exposed to an intervention or a treatment during the course of the study. For example, employees may participate in a training program, municipalities may enact a policy change, or patients may initiate a new treatment. 
+
+To identify and estimate an average treatment effect with observational, non-experimental data, two main approaches exist. The first invokes an \textit{ignorability} assumption: that the treatment was effectively randomized within units sharing pre-treatment outcome and covariate values. The ignorability assumption allows for non-random treatment in that treatment can be related to all observed pre-treatment variables. The ignorability assumption often underpins various standard estimation approaches that effectively control for observed variables in estimation of a treatment effect, such as regression, propensity score weighting/matching, or synthetic controls. While this assumption allows for treated and untreated units to systematically differ, these differences are assumed only to occur among observed variables. In other words, we assume the researcher observes all confounding variables. 
+
+The other main approach is a difference-in-differences (DiD) or event study design. Instead of relying on an ignorability assumption, DiD designs allow for some unobserved confounding between treated and untreated units. Specifically, DiD designs invoke a parallel trends assumption that allows for average outcomes between treated and untreated units to have different levels, as long as they would have the same changes over time absent treatment. When observed variables are thought to influence the evolution of outcomes, DiD designs hinge on a conditional parallel trends assumption. The conditional parallel trends assumption states that, within subgroups defined by levels of the observed variables, the average outcome of the treated units would have evolved in parallel to the average outcome of the untreated units had the treated units not received treatment. While the strain of literature related to estimation of treatment effects under an ignorability assumption has increasingly developed and adopted sophisticated machine learning techniques to account for high-dimensional control variables and non-linear functional forms, the DiD literature has largely relied on time-invariant controls and used generalized linear models for estimation. 
+
+We propose a novel approach to causal identification and estimation of average treatment effect parameters from observational, longitudinal data that unifies these two strategies. We call our design ``difference in causal estimators'' (DICE). The validity of DICE relies on a \textit{stable bias assumption} which generalizes conditional parallel trends. While the conditional parallel trends assumption is generally stated as an equivalence between two groups, the stable bias assumption reformulates the assumption as an equivalence between two time periods. Conditional parallel trends is generally stated as: the conditional average difference over time in the outcomes of the treated units had they not been treated equals the conditional average difference over time in the outcomes of the untreated units, where the conditioning set is the same for both groups. The stable bias assumption states that the difference in conditional average outcomes of the treated units and untreated units after treatment had no one been treated equals the difference in conditional average outcomes of the treated units and untreated units before treatment. Reformulating the assumption as a comparison of time periods instead of groups clarifies how all pre-period information (for example, pre-period outcomes and other time-varying variables) can be accounted for in the conditioning. In particular, controlling for prior outcomes is straightforward. Like ignorability, the stable bias assumption allows for a rich dependence between the post-treatment outcomes and pre-period outcomes. Like parallel trends, the stable bias assumption allows for the presence of unmeasured confounding with stable effects over time. We further show that conditional and unconditional DiD estimators are special cases of DICE, as are ignorability estimators under additional assumptions. 
+
+The stable bias assumption states that the bias of an estimator in the post-treatment period can be estimated by examining the same estimator in the pre-treatment period. The identification result thus suggests debiasing an ignorability estimand in the post-treatment period by subtracting the corresponding estimand in the pre-treatment period.  In this paper, we focus on estimation of the average treatment effect on the treated (ATT). We propose an influence-function-based estimation strategy and provide the asymptotic distribution of the estimator. To implement our estimator, we make use of modern double/debiased machine learning techniques. In settings where the usual conditional parallel trends assumption holds, making use of these nonparametric estimation techniques makes standard DiD estimators robust to model mis-specification, and our simulation results suggest that this non-parametric approach remains competitive with DiD when parallel trends holds. Additionally, we provide simulation evidence that when conditional parallel trends holds but not all conditioning variables are observed to the researcher, a setting plausible in practice, our DICE approach which includes prior outcomes in the conditioning set has lower bias than usual DiD estimators. 
+
+Our contributions are thus threefold: first, we propose the DICE design and show how the stable bias assumption provides a unified identification framework to think about both DiD estimators and ignorability estimators; second, we provide simulation evidence showing that the DICE estimator performs well under various settings, including where ignorability and parallel trends hold; and third, our proposed estimation strategy, which can be implemented for standard DiD estimators as well as our DICE estimator, employs the latest best practices in non-parametric machine learning techniques \cite{chernozhukov2018double}. Our accompanying R package implements these tools using SuperLearner \cite{van2007super, polley2019package} to allow for flexible machine learning methods for estimation.
+
+\subsection{Related work}
+
+This work builds on recent advances in the difference-in-differences literature \citep{roth2023s}. Many recent estimators have generalized the classical parallel trends assumption \cite{callaway2021difference, sant2020doubly, borusyak2021revisiting}. These conditional parallel trends assumptions allow the relationship between trends in the counterfactual outcome under no intervention to have a complex dependence on covariates. We further generalize these assumptions to depend on pre-period outcomes -- in such a way that they're no longer ``parallel trends" assumptions, but related ``stable bias" assumptions. This allows for more complex relationships between post-period (counterfactual) outcomes and pre-period outcomes. Furthermore, this additional conditioning on pre-period outcomes can minimize the effect of missing a covariate that would otherwise be required to ensure conditional parallel trends (see Section \ref{sims} for simulation evidence in this setting). 
+
+There have been other generalizations of parallel trends that do not explicitly consider the role of pre-period outcomes. The ``universal DID" approach of \cite{park2022universal} generalizes parallel trends to differential scales in the pre- and post-period (or to other settings where the two estimators may not correspond to different time periods). In a similar setting, \cite{park2023single} use a different set of identification assumptions from parallel trends/stable bias and similarly do not consider the role of pre-period outcomes. The ``robust DID models" of \cite{ban2022robust} use an idea similar to our stable bias assumption to shift focus from parallel trends to using the pre-period to de-bias the post-period estimator. However, their work is more focused on bounding the true effect, and they do not use pre-period outcomes in estimating the post-period effect.
+
+We also build on the application of synthetic control techniques \cite{abadie2021using, ben2021augmented} to the setting where many units may be treated. While the assumptions of synthetic control estimators are often written in terms of an assumed model (e.g., a linear factor model), they can alternatively be justified by an ignorability assumption conditional on the pre-treatment outcomes. Augmented synthetic controls \cite{ben2021augmented} can furthermore be seen as a special case of an augmented inverse probability weighted estimator \cite{bang2005doubly, chernozhukov2018double} where the pre-treatment outcomes are treated as confounders. The difference in causal estimators framework relaxes the ignorability assumption these estimators make, while still allowing practitioners to take advantage of the full suite of ignorability tools -- i.e., double machine learning or the optimization techniques used in synthetic control estimation. 
+
+Finally, this work addresses the concerns raised by Daw and Hatfield \cite{daw2018matching} that controlling for pre-period outcomes can lead to bias in DiD settings because of regression to the mean. They specifically consider a caliper matching strategy, where units in the treated sample that do not have a suitable match in the control sample are discarded. Related work by Ham and Miratrix \cite{ham2022benefits} suggests that matching on pre-period outcomes can improve on traditional DiD and provide conditions under a simple model where this improvement can be ensured. The proposed DICE framework explicitly conditions on pre-period outcomes to achieve causal identification and establishes conditions under which this is justified. We argue that the required stable bias assumption is much more flexible than parallel trends (and thus likely in general more plausible), but we also show how this additional flexibility requires a stricter positivity (or overlap) assumption. The setting of Daw and Hatfield is an example of a failure of our positivity assumption, which may be investigated using standard causal inference tools.
+
+The rest of the paper proceeds as follows. In Section \ref{main-section}, we outline the basic problem setup and the assumptions we require to identify the target causal effect, including the stable bias assumption. We compare our identifying assumptions to the corresponding assumptions (ignorability, parallel trends, and conditional parallel trends) for alternative estimators. We also give the influence function for the identifying functional of the ATT under our assumptions, use it to propose an estimator, and derive the limiting normal distribution of the estimator. %In Section \ref{extensions-section}, we outline extensions of our approach to staggered adoption and clustered treatment assignment settings, and we discuss extensions to other types of treatment effects beyond the ATT. 
+In Section \ref{sims}, we give extensive simulation results for our approach in comparison to competing DiD and ignorability estimators. We apply DICE to estimate the causal effect of health system affiliation on health care quality among Medicare Fee-for-service beneficiaries in Section \ref{section:real-data}. Finally, we give concluding remarks in Section \ref{discussion}.
+
+
+%\section{Background}
+
+%Consider the setting where we observe units $i = 1, ..., n$ that are i.i.d. samples of the random variable $O_i = (Y_{i1}, A_i, \bX_i, \bZbar_{i0}, \bYbar_{i0})$. We let $Y_{i1}$ be the outcomes at $t = 1$ (the final observed time-period), $A_i$ be a binary treatment indicator of a treatment that takes place just prior to $t = 1$, $\bX_i$ be a set of time-invariant covariates, $\bZbar_{i0}$ be a set of time-varying covariates at baseline, and $\bYbar_{i0}$ the set of pre-treatment outcomes. We assume the existence of potential outcomes, $Y_{i1}(a)$: the outcome at time one that one would observe for unit $i$ if, possibly contrary to fact, the treatment took value $A_i = a, a = 0, 1$. %Throughout we assume consistency
+%\begin{align}
+%    Y_{i1}(a) = Y_{i1} \text{ when } A_i = a
+%\end{align}
+%
+%which states that we observe the counterfactual outcome under treatment $A_i = a$ when $A_i$ takes value $a$. We also assume no anticipatory effects of treatment prior to the intervention.
+%\begin{align}
+%    Y_{it}(a) = Y_{it}, a = 0, 1; t < 1
+%\end{align}
+
+%The primary causal effect we will consider is the average treatment effect on the treated (ATT):
+%\begin{align*}
+%    \tau = E\{Y_{i1}(1) - Y_{i1}(0) | A_i = 1\},
+%\end{align*}
+%This estimand reflects the average difference in the expected outcome under treatment and control among those units who actually experienced the intervention. The challenge is that for the treated units, we only observe their outcomes under treatment. The challenge of causal inference is then identifying the expected counterfactual outcomes -- in this case $E\{Y_{i1}(0) \mid A_i = 0\}$ -- in terms of the observed data distribution.
+
+%One approach is to assume that treatment is as if randomized after conditioning on information available prior to treatment. In particular, we may make an \textit{ignorability assumption}, sometimes also called ``no unmeasured confounding`` or ``selection on observables.`` Formally, we write:
+%\begin{align}\label{ignorability-assmp}
+%    Y_{i1}(0) \indep A_i | \bX_i, \bZbar_{i0}, \bYbar_{i0}.
+%\end{align}
+%In words, ignorability states that the potential outcome absent treatment in the post-treatment time period is independent of treatment assignment, conditional on previous observations of the outcome (all of which occur before treatment), any other observed time-invariant covariates ($\bX_i$) and pre-treatment time-varying variables ($\bZbar_{i0}$). 
+
+%Many classical estimators of causal effects such as the ATT are justified by this ignorability assumption. By conditioning on observed covariates and These include estimators that rely on inverse probability weighting (IPW), entropy balancing, other propensity score and matching methods, augmented IPW, and double machine learning\cite{chernozhukov2018double} fall into this general class of estimators. Synthetic controls \cite{abadie2021using} and augmented synthetic controls \cite{ben2021augmented} are also included in this paradigm, as is the estimator that matches on pre-period outcomes in \cite{ham2022benefits}.
+
+%In some cases, the ignorability assumption \eqref{ignorability-assmp} may be difficult to justify because the treatment and control groups are too different and/or the available characteristics and pre-treatment outcomes $\bX_i, \bZbar_{i0}, \bYbar_{i0}$ do not contain enough relevant information to control for confounding. For example, when studying a medical treatment in administrative records, it may be suspected that doctors are using information outside of that captured by electronic health records or insurance claims to make treatment decisions. Similarly, when studying public policies, because states or municipalities select themselves into the intervention group, it may be difficult to assume that states implementing the policy are similar to those not implementing, conditional on past outcomes and other measured covariates. 
+
+%An alternative approach became popular in the econometrics literature to attempt to address the potential of unobserved confounding to violate \eqref{ignorability-assmp}: ``difference-in-differences" (DID) models. Instead of relying on an ignorability assumption, DID analyses invoke a \textit{parallel trends assumption} which allows identification of causal effects even in the presence of unobserved confounding. The most basic version of parallel trends states that the change in the counterfactual under no treatment from time 0 (pre-treatment) to time 1 (post-treatment) is the same in treatment and comparison groups:
+
+%\begin{align}\label{parallel-trends}
+%    E\left\{Y_{i1}(0) - Y_{i0} | A_i = 1\right\} = E\left\{Y_{i1} - Y_{i0} | A_i = 0\right\}.
+%\end{align}
+%
+%More recent DID approaches have relaxed this assumption so that it need only hold within subgroups defined by the covariates $\bX_i$ \cite{callaway2021difference}:
+
+%\begin{align}\label{parallel-trends-cond}
+%    E\left[E\left\{Y_{i1}(0) - Y_{i0} | A_i = 1, \bX_i\right\}\right] = E\left[E\left\{Y_{i1} - %Y_{i0} | A_i = 0, \bX_i\right\}\right].
+%\end{align}
+%
+%This assumption is sometimes called ``conditional parallel trends.'' Importantly, we can equivalently write this assumption as a \textit{stable bias assumption}:
+
+%\begin{align*}
+%    E\left[E\left\{Y_{i1}(0) | \bX_i, A_i = 1\right\} - E\left\{Y_{i1} | \bX_i, A_i = 0 \right\} %| A_i = 1\right] &= E\left[E\left\{Y_{i0} | \bX_i, A_i = 1\right\} - E\left\{Y_{i0} | \bX_i, A_i %= 0\right\} | A_i = 1\right]\\
+%    \text{(Bias of naive treatment effect at time 1)} &= \text{(Naive treatment effect at time %0)}.
+%\end{align*}
+%
+%While equivalent to a conditional parallel trends assumption in this case, the stable bias formulation clarifies the relationship of parallel trends to ignorability in the context of estimating the ATT. In particular, the stable bias assumption states that the bias of an ignorability estimator -- importantly, in this case, one that conditions only on time-invariant covariates $\bX_i$ -- at time 1 is equal to the bias of the same ignorability estimator at time 0. This implies that the force of the parallel trends assumption is to state that one can debias a post-period effect estimate using an analogous pre-period estimate. 
+
+%In what follows, we propose an augmented stable bias assumption and a resulting new class of estimators based on this stable bias assumption, which we call ``generalized DID". The augmented stable bias assumption we adopt is:
+%\begin{align*}
+%    E\left[E\left\{Y_{i1}(0) | \bar{Y}_{i0}, \bX_i, A_i = 1\right\} - E\left\{Y_{i1} |\bar{Y}_{i0}, \bX_i, A_i = 0 \right\} | A_i = 1\right] &= E\left[E\left\{Y_{i0} | \bar{Y}_{i-1}, \bX_i, A_i = 1\right\} - E\left\{Y_{i0} | \bar{Y}_{i-1}, \bX_i, A_i = 0\right\} | A_i = 1\right]\\
+%    \text{(Bias of naive treatment effect at time 1)} &= \text{(Naive treatment effect at time 0)}.
+%\end{align*}
+%where $\bar{Y}_{it}$ includes the set of outcomes up to and including time $t$.
+%As the name implies, generalized DID generalizes traditional DID estimators to allow for better accounting of pre-treatment outcomes \textcolor{blue}{and time-varying covariates}. The inclusion of pre-period outcomes in the conditioning captures any residual relationship between $Y_{i1}$ and $Y_{i0}$ not captured by the covariates $X_i$. The source of this lingering dependence could be a direct dependence of current outcomes on past outcomes, as in a dynamic panel setting. In that case, as previous outcomes influence the evolution of the current and future outcomes, preperiod outcomes become a necessary conditioning variable in the conditional parallel trends assumption, leading to the stable bias assumption as stated. We develop the formal assumptions and asymptotic estimation for the generalized difference-in-differences estimator in sections N and NN. 
+
+%Another setting in which there can be lingering dependence between previous and current outcomes conditional on the covariates is when not all necessary conditioning covariates are observed, a setting likely to occur in practice. In this case, incorporating information from previous outcomes can help fill in the gap of the missing information from the unobserved covariates. We consider this setting in the simulations and show how the generalized difference-in-differences estimator improves on the conditional difference-in-differences estimator when covariates needed for the conditional parallel trends assumption are unobserved by the researcher. 
+
+%As a preferred example of a generalized DID estimator, we propose using a doubly-robust augmented IPW/double machine learning approach to estimate the ATT at $t = 1$ and debiasing it with a similar estimator at $t = 0$. We argue that this estimator incorporates the modeling flexibility of ignorability estimators with the robustness to unmeasured confounding of DID estimation. We further show in simulation how the generali
+
+\section{The difference in causal estimators framework}\label{main-section}
+
+\subsection{Preliminaries and basic assumptions}\label{preliminaries-section}
+
+We observe $n$ units and assume $\bO = (\bO_i)_{i = 1, ..., n} = (Y_{i1}, A_i, \bX_i, \bYbar_{i0})_{i = 1, ..., n}$ are a set of iid random variables. For simplicity, we consider a single post-treatment time period $t=1$ and a binary treatment $A_i \in \{0,1\}$ such that no units are treated before period 1 and some units are treated in period 1. $Y_{it}$ denotes the outcomes at time $t$, which we group into pre-treatment outcomes up to time 0, $\bYbar_{i0} = (Y_{it})_{t \leq 0}$, and the post-treatment outcome $Y_{i1}$. The $\bX_i$ are a set of time-invariant covariates. Let $\bW_{it} = (\bX_i, \bYbar_{it})$ for $t \leq 0$ be the set of covariates and pre-treatment outcomes at time $t$. We make use of potential outcomes notation \cite{rubin2005causal} and define the potential outcome $Y_{i1}(a)$ as the outcome at $t=1$ that one would observe for unit $i$ if, possibly contrary to fact, the treatment took value $A_i = a$, $a = 0, 1$. 
+
+Our primary causal estimand of interest is the average treatment effect on the treated (ATT) at time-period $t = 1$:
+    $\tau = E\{Y_{i1}(1) - Y_{i1}(0) | A_i = 1\}$
+%
+This is a conventional estimand in policy evaluation settings where we observe longitudinal or panel data.
+
+To identify this estimand from the observed data, we require the following standard assumptions:
+\begin{assumption}[Consistency]\label{asmp:consistency}
+    $Y_{i1} = A_iY_{i1}(1) + (1-A_i)Y_{i1}(0)$. 
+\end{assumption}
+\begin{assumption}[No anticipation]\label{asmp:anticipation}
+    $Y_{it}(a) = Y_{it}, a = 0, 1; t < 1.$
+\end{assumption}
+\begin{assumption}[Positivity]\label{asmp:positivity}
+    $P\left\{ \pi(\bW_{i0}) < 1 - \epsilon\right\} = 1$ for the propensity score $\pi(\bw) = P(A_i = 1 | \bW_{i0} = \bw)$ and some $\epsilon > 0$.
+\end{assumption}
+%
+Assumption \ref{asmp:consistency} allows us to connect the observed data with counterfactual outcomes and states that we observe the counterfactual outcome under treatment $A_i = a$ when $A_i$ takes value $a$. Assumption \ref{asmp:anticipation} ensures no anticipatory effects of treatment prior to the intervention and states that counterfactuals in the pre-treatment period are observed for treatment and control. Finally, Assumption \ref{asmp:positivity} ensures that there is sufficient overlap in the treated and control groups and states that there is at least some probability of finding units like the treated units among the controls.
+%
+%While both consistency and no anticipation may be violated in common settings, relaxing these assumptions is beyond the scope of our paper.
+%in addition to consistency and no anticipation, we also require positivity. This places conditions on the propensity score  and requires that 
+%
+%Positivity ensure that there is at least some probability of finding units like the treated units among the controls. 
+
+\subsection{Stable bias assumption and identification}\label{identification-section}
+
+The crucial identifying assumption for our DICE approach is the stable bias assumption:
+\begin{assumption}[Stable bias]\label{stable-bias}
+    %\begin{align*}&
+    $E\left[E\left\{Y_{i1}(0) | \bW_{i0}, A_i = 1\right\} - E\left\{Y_{i1} | \bW_{i0}, A_i = 0 \right\} | A_i = 1\right] = %\\
+    %&\qquad 
+    E\left[E\left\{Y_{i0} | \bW_{i-1}, A_i = 1\right\} - E\left\{Y_{i0} | \bW_{i-1}, A_i = 0\right\} | A_i = 1\right]$.%\end{align*}
+\end{assumption}
+%
+This assumption states that for counterfactual outcomes under no treatment, the expected difference in conditional average outcomes of the treated units and untreated units at $t=1$ (after treatment) equals the corresponding expected difference at $t=0$ (before treatment), where expectations are in both cases taken over the distribution of treated units.
+
+Under Assumptions \ref{asmp:consistency}, \ref{asmp:anticipation}, \ref{asmp:positivity}, and \ref{stable-bias}, $\tau$ may be identified in the observed data via the following expression:
+\begin{align}
+\begin{aligned}\label{tau-gdid}
+    %E\{Y_{i1}(1) - Y_{i1}(0) | A_i = 1\} &= 
+    \tau^{\text{DICE}} =&E(Y_{i1} | A_i = 1) - E\left\{ E(Y_{i1} | \bW_{i0}, A_i = 0) | A_i = 1 \right\} - \\
+    &\qquad \left\{E(Y_{i0} | A_i = 1) - E\left\{ E(Y_{i0} | \bW_{i-1}, A_i = 0) | A_i = 1 \right\}\right\}
+    \end{aligned}
+\end{align}
+
+This observed data functional has a difference-in-differences structure. The first differences is the difference in the mean post-treatment observed outcomes among the treated units and the mean post-treatment outcomes among the control units, if the control units had a distribution of $\bW_{i0}$ similar to the treated units. The second difference is the difference in the mean observed outcomes at $t=0$ among the treated units and the control units, if the control units had a distribution of $\bW_{i-1}$ similar to the treated units. The first difference is the identifying functional of the ATT under the assumption that $\bW_{i0}$ is sufficient to control for confounding (Assumption \ref{ignorability-assmp} below) -- see $\tau^{\text{ign.}}$ given in \eqref{tau-ign}. The second component is equivalent to a similar ignorability estimand using only pre-treatment data. The form of the expression - a difference in these two estimands - takes the form of a DiD estimator but one which uses pre-period outcomes in the conditioning set. 
+
+\subsection{Assumptions and identification of previous approaches}\label{prev-approaches}
+
+Versions of Assumptions 1-3 have been required by essentially all estimators in this setting. Differences arise between estimators in the additional assumption required for identifying $\tau$ from the observed data. We briefly review the two standard assumptions (justifying ignorability and DiD estimators, respectively) and discuss how our stable bias assumption relates to previous approaches. 
+
+Ignorability estimators of the ATT require the following assumption
+\begin{assumption}[Conditional ignorability]\label{ignorability-assmp}
+    $Y_{i1}(0) \indep A_i | \bW_{i0}$.
+\end{assumption}
+\noindent The assumption states that conditional on everything known prior to treatment, the treatment is as if randomized with respect to the counterfactual outcome under no treatment at $t = 1$. This assumption is alternatively known as \textit{selection on observables} or \textit{no unmeasured confounding}. Under Assumptions \ref{asmp:consistency}, \ref{asmp:anticipation}, \ref{asmp:positivity}, and \ref{ignorability-assmp}, $\tau$ is identified from the observed data by
+\begin{align}\begin{aligned}\label{tau-ign}
+    \tau^{\text{ign.}} &= E\left\{E(Y_{i1} | \bW_{i0}, A_i = 1) -  E(Y_{i1} | \bW_{i0}, A_i = 0) | A_i = 1 \right\} \\
+ &= E(Y_{i1} |  A_i = 1) -  E\left\{E(Y_{i1} | \bW_{i0}, A_i = 0) | A_i = 1 \right\} .
+\end{aligned}
+\end{align}
+Compare $ \tau^{\text{ign.}}$ to $ \tau^{\text{DICE}}$. Note that $ \tau^{\text{DICE}}$ is a difference in (causal) ignorability estimators like \eqref{tau-ign} -- one applied to the post-treatment period and one applied to the pre-treatment period. While the conditional ignorability assumption (Assumption \ref{ignorability-assmp}) assumes that the bias of $ \tau^{\text{ign.}}$ is zero, the proposed stable bias assumption (Assumption \ref{stable-bias}) assumes that the bias of $\tau^{\text{ign.}}$ may be non-zero and may be estimated in the pre-period data. Note that ignorability implies stable bias as long as there is no pre-period treatment effect: $E(Y_{i0} | A_i = 1) - E\left\{ E(Y_{i0} | \bW_{i-1}, A_i = 0) | A_i = 1 \right\} = 0$, which in turn is equivalent to there being no unmeasured pre-treatment confounding.
+
+All DiD estimators require some form of the parallel trends assumption. The typical conditional parallel trends assumption states that the mean counterfactual trend in the outcome absent treatment in the treated group is equal to the observed trend in the control group within strata defined by time-invariant covariates:
+\begin{assumption}[Conditional parallel trends]\label{parallel-trends-cond}
+~\\$E\left\{Y_{i1}(0) - Y_{i0}(0) | \bX_i, A_i = 1\right\} = E\left\{Y_{i1}(0) - Y_{i0}(0) | \bX_i, A_i = 0\right\}.$    
+\end{assumption}
+
+
+Further, because the usual identification requires only conditioning on time-invariant $\bX_i$, the version of the positivity assumption required by classic DiD estimators is slightly weaker:
+\begin{assumption}[Time-invariant covariate positivity]\label{asmp:positivity-ti}
+    $P\left\{ \pi_X(\bX_{i}) < 1 - \epsilon\right\} = 1$ for the propensity score $\pi_X(\bx) = P(A_i = 1 | \bX_i = \bx)$ and some $\epsilon > 0$.
+\end{assumption}
+Under Assumptions \ref{asmp:consistency}, \ref{asmp:anticipation}, \ref{parallel-trends-cond}, and \ref{asmp:positivity-ti}, $\tau$ is identified from the observed data by
+\begin{align*}
+ \tau^{\text{cDiD}} &= E\left\{E(Y_{i1} | \bX_i, A_i = 1) - E(Y_{i0} \mid \bX_i, A_i = 1) - (E(Y_{i1} | \bX_i, A_i = 0)  - E(Y_{i0} \mid \bX_i, A_i = 0)) | A_i = 1 \right\} \\
+ &= E(Y_{i1} | A_i = 1) -  E\left\{E(Y_{i1} | \bX_i, A_i = 0)| A_i = 1 \right\} - E(Y_{i0} | A_i = 1) + E\left\{E(Y_{i0} \mid \bX_i, A_i = 0) | A_i = 1 \right\}.
+\end{align*}
+
+
+Consider a further comparison of these three approaches to identifying causal effects in this setting. All of these estimators of the ATT are imputation estimators of the form:
+%\begin{align*}
+    $\tau = E\{Y_{i1}(1) - Y_{i1}(0) | A_i = 1\} = E(Y_{i1} | A_i = 1) - E\{\eta(\bW_{i0}) | A_i = 1\}$
+%\end{align*}
+where by assumption the counterfactual $E\{Y_{i1}(0) | A_i = 1\}$ equals $E\{\eta(\bW_{i0}) | A_i = 1\}$, which is identified from the observed data. 
+
+Assumption \ref{ignorability-assmp} (ignorability) leads to 
+    $\eta^{\text{ign.}}(\bW_{i0}) = E(Y_{i1} | \bW_{i0}, A_i = 0)$,
+%
+while under parallel trends (Assumption \ref{parallel-trends-cond}), the imputation function looks like $\eta^{\text{cDiD}}(\bW_{i0}) = Y_{i0} + \Delta(\bX_i)$
+%
+for $\Delta(\bX_i) = E(Y_{i1} - Y_{i0} | \bX_i, A_i = 0)$, the conditional trend in the untreated group. Under stable bias (Assumption \ref{stable-bias}), the imputation function is
+    $\eta^{\text{DICE}}(\bW_{i0}) = Y_{i0} + \Delta^*(\bW_{i0})$
+for $\Delta^*(\bW_{i0}) = E(Y_{i1} | \bW_{i0}, A_i = 0) - E(Y_{i0} | \bW_{i-1}, A_i = 0) = \eta^{\text{ign.}}(\bW_{i0}) - E(Y_{i0} | \bW_{i-1}, A_i = 0)$. 
+
+
+
+Comparing these imputation functions reveals that the complexity of the ignorability imputation function is essentially unbounded -- it can depend nonlinearly on $Y_{i0}$ and may encode interactions between $Y_{i0}, \bYbar_{i-1},$ and $\bX_i$ -- while the DiD imputation function is in comparison quite simple. It depends strictly linearly on $Y_{i0}$ and can encode no interactions between $Y_{i0}$ and $\bX_i$ and ignores information in previous pre-period outcomes completely. While the DICE imputation function includes a term that is linear in $Y_{i0}$, it also includes $\Delta^*(\bW_{i0})$, a term that can capture nonlinearity and interactions in the relationship between $\bYbar_{i0}$ and $Y_{i1}$ and is of similar complexity to $\eta^{\text{ign.}}$.
+
+\begin{remark}
+    We argue that the DICE positivity and stable bias assumptions (Assumptions \ref{asmp:positivity} and \ref{stable-bias}) in comparison to the positivity and parallel trends assumptions of DiD (Assumptions \ref{asmp:positivity-ti} and \ref{parallel-trends-cond}) represent a kind of bias-variance trade-off. The differences between these sets of assumptions lie in the conditioning set. If pre-period outcomes are ignored and $\bW_{it}$ is taken to be $\bX_i$, then Assumption \ref{asmp:positivity} is equivalent to Assumption \ref{asmp:positivity-ti}, and Assumption \ref{stable-bias} is equivalent to Assumption \ref{parallel-trends-cond}. 
+
+    We have further just argued that by using Assumption \ref{stable-bias}, DICE is able to use a much more complex imputation function for the counterfactual $E\{Y_{i1}(0) | A_i = 1\}$. The price of this additional complexity in the imputation function -- which should in general lead to lower bias -- is to make the positivity assumption stronger. If there is no or only weak overlap in the pre-period outcomes, Assumption \ref{asmp:positivity} may be less likely to hold than Assumption \ref{asmp:positivity-ti}. When Assumption \ref{asmp:positivity} is nearly violated, this can lead to inflated variance in DICE (as well as in related ignorability estimators). We demonstrate this numerically in Section \ref{sims}. Note also that there is a similar trade-off required to move from the unconditional parallel trends assumption to Assumption \ref{parallel-trends-cond}: the bias reduction due to conditioning on $\bX_i$ comes at the cost of the assumption of overlap on $\bX_i$. There is, as they say, no free lunch.
+\end{remark}
+
+%Equation~\ref{tau-identified} estimand bears a lot of similarity to the DID estimand proposed in \cite{callaway2021difference}. The major difference is that the expectation for $Y_{i1}$ in \eqref{tau-identified} conditions on $W_{i0}$, and the conditioning event is different in the expectation for $Y_{i0}$. If $W_{i0}, W_{i-1}$ were both replaced by $\bX_i$, the identification in \eqref{tau-identified} would match the identification based on parallel trends in \cite{callaway2021difference}. We remark further on differences in estimation in Section \ref{if-and-estimation}, and provide further details on the differences between our identification strategy and traditional DID in Section \ref{connections}.
+
+% \subsection{Connections to ignorability and parallel trends}\label{connections}
+
+% We explore the connections between the above identification result, and three more common identification strategies: ignorability, parallel trends, and conditional parallel trends. 
+
+% Under ignorability, we assume that the potential outcomes absent treatment in the post-treatment time period is independent of treatment assignment, conditional on previous observations of the outcome (all of which occur before treatment), and any other observed time-invariant covariates ($\bX_i$). 
+% %
+% Under this assumption, we obtain the well-known result that:
+
+% \begin{align*}
+%     E\{Y_{i1}(1) - Y_{i1}(0) | A_i = 1\} &= E(Y_{i1} | A_i = 1) - E\left\{ E(Y_{i1} | \bW_{i0}, A_i = 0) | A_i = 1 \right\}
+% \end{align*}
+
+% This functional is equivalent to the first part of the expression in \eqref{tau-identified}. The problem with this expression is that it's validity requires assuming away the existence of confounding when controlling for covariates and pre-treatment outcomes. Analyses based on this expression are therefore subject to criticisms that unmeasured confounders bias the results. 
+
+% An alternative identifying assumption is parallel trends. 
+% %
+% In contrast to ignorability, parallel trends allows for selection into treatment based on time-invariant confounders that have constant additive effects on the outcome over time. However, parallel trends makes no use of covariates. In practice this assumption is frequently weakened to a version that conditions on covariates (or conditional parallel trends):
+
+% \begin{align}
+%     E\left[E\left\{Y_{i1}(0) - Y_{i0} | A_i = 1, \bX_i\right\}\right] = E\left[E\left\{Y_{i1} - Y_{i0} | A_i = 0, \bX_i\right\}\right].
+% \end{align}
+% %
+% Conditional parallel trends states that the mean counterfactual conditional trends in outcomes absent treatment among the treated group are equal to the mean observed conditional trends in the control group. Under conditional parallel trends, we can write $\tau$ in terms of the observed data distribution:
+% \begin{align*}
+%     E\{Y_{i1}(1) - Y_{i1}(0) | A_i = 1\} &= E(Y_{i1} | A_i = 1) - E\left\{ E(Y_{i1} | \bX_i, A_i = 0) + E(Y_{i0} \mid \bX_i, A_i = 1) - E(Y_{i0} \mid \bX_i, A_i = 0) | A_i = 1 \right\}
+% \end{align*}
+
+% In fact, this identification result is equivalent to the stable bias result in equation~\ref{tau-identified}, substituting $\bX_i$ for $\bW_{i0}$ and $\bW_{i-1}$. This is because conditional parallel trends is a stable bias assumption, but one that does not use pre-treatment outcomes in the conditioning. To better illustrate this, observe that we can rewrite conditional parallel trends in the following way:
+% \begin{align*}
+%     E\left[E\left\{Y_{i1}(0) | \bX_i, A_i = 1\right\} - E\left\{Y_{i1} | \bX_i, A_i = 0 \right\} | A_i = 1\right] &= E\left[E\left\{Y_{i0} | \bX_i, A_i = 1\right\} - E\left\{Y_{i0} | \bX_i, A_i = 0\right\} | A_i = 1\right]\\
+%     \text{(Bias of naive treatment effect at time 1)} &= \text{(Naive treatment effect at time 0)}.
+% \end{align*}
+
+% More generally, all of the assumptions noted above -- stable bias, ignorability, parallel trends, and conditional parallel trends -- identify the causal effect $\tau$ in the following way:
+
+% \begin{align*}
+%     \tau = E\{Y_{i1}(1) - Y_{i1}(0) | A_i = 1\} = E(Y_{i1} | A_i = 1) - E\{\eta(\bW_{i0}) | A_i = 1\}.
+% \end{align*}
+% %
+% In each case, $\eta(\bW_{i0})$ is some function of the observed data that can be used to impute $E\{Y_{i1}(0) | A_i = 1\}$ under the corresponding causal assumption. Under \eqref{ignorability-assmp}, the imputation function is chosen to be
+
+% \begin{align*}
+%     \eta^{\text{ign.}}(\bW_{i0}) = E(Y_{i1} | \bW_{i0}, A_i = 0),
+% \end{align*}
+% %
+% while under parallel trends \eqref{parallel-trends}, the imputation function uses only two pieces of information,
+
+% \begin{align*}
+%     \eta^{\text{DID}}(\bW_{i0}) = Y_{i0} + \Delta_0,
+% \end{align*}
+% %
+% for $\Delta_0 = E(Y_{i1} - Y_{i0} | A_i = 0)$, the average trend in the untreated group. Under conditional parallel trends, the imputation function is a little more complicated
+
+% \begin{align*}
+%     \eta^{\text{cDID}}(\bW_{i0}) = Y_{i0} + \Delta(\bX_i),
+% \end{align*}
+% %
+% for $\Delta(\bX_i) = E(Y_{i1} - Y_{i0} | \bX_i, A_i = 0)$, the conditional trend in the untreated group. 
+
+% Comparing these imputation functions reveals that the complexity of the ignorability imputation function is essentially unbounded -- it can depend nonlinearly on $Y_{i0}$ and may encode interactions between $Y_{i0}, Y_{i-1},$ and $\bX_i$ -- while the imputation functions for the DID estimators are in comparison quite simple. Both depend linearly on $Y_{i0}$ and encode no interactions between $Y_{i0}$ and $\bX_i, Y_{i-1}$. These types of structural assumptions might be justified if the only alternative to them were the ignorability assumption (which may be suspect due to unobserved confounding). However, 
+
+% %\textit{I don't understand the oompf of this statement so haven't incorporated it above}(Again, note that once we take the expectation of $\eta^{\text{gDID}}(\bW_{i-1})$ and add $\mathbb{E}[Y_{i1} \mid A_i = 1]$, under the stable bias assumption this is equivalent to $\tau$.) 
+
+\subsection{Estimation and inference}\label{if-and-estimation}
+
+Having identified $\tau$ in terms of the observed data distribution, estimation of $\tau$ amounts to efficient estimation of the expectations 
+    $E\{\mu_{1}(\bW_{i0}) | A_i = 1\} = E\left\{ E(Y_{i1} | \bW_{i0}, A_i = 0) | A_i = 1 \right\}$
+    and 
+        $E\{\mu_{0}(\bW_{i-1}) | A_i = 1\} = E\left\{ E(Y_{i0} | \bW_{i-1}, A_i = 0) | A_i = 1 \right\}$.
+%
+We propose using an influence-function based approach. The influence functions for these functionals \cite{chernozhukov2017double} can be expressed as
+%\begin{align*}
+    %& 
+    $E(A_i)\inv\left[\frac{(1-A_i)\pi(\bW_{i0})Y_{i1} + \{A_i - \pi(\bW_{i0})\}\mu_1(\bW_{i0})}{1-\pi(\bW_{i0})} - E\{\mu_1(\bW_{i0}) | A_i = 1\}\right]$ and\\
+    %& 
+    $E(A_i)\inv\left[\frac{(1-A_i)\pi_0(\bW_{i-1})Y_{i0} + \{A_i - \pi_0(\bW_{i-1})\}\mu_0(\bW_{i-1})}{1-\pi_0(\bW_{i-1})} - E\{\mu_0(\bW_{i-1}) | A_i = 1\} \right]$
+%\end{align*}
+%
+where $\pi_0(\bW_{i-1}) = P(A_i = 1 | \bX_i = \bx, \bYbar_{i-1} = \bybar_{-1}).$ Because the efficient influence function for a sum is the sum of the influence functions, we have therefore that the influence function for \eqref{tau-gdid} can be written as
+\begin{align}
+\begin{aligned}\label{phi}
+    \phi(\bO_i) &= E(A_i)\inv\left[Y_{i1}A_i - \frac{(1-A_i)\pi(\bW_{i0})Y_{i1} + \{A_i - \pi(\bW_{i0})\}\mu_1(\bW_{i0})}{1-\pi(\bW_{i0})} - \right.\\
+    &\qquad\qquad \left.Y_{i0}A_i +  \frac{(1-A_i)\pi_0(\bW_{i-1})Y_{i0} + \{A_i - \pi_0(\bW_{i-1})\}\mu_0(\bW_{i-1})}{1-\pi_0(\bW_{i-1})}\right] - \tau\sg.
+\end{aligned}
+\end{align}
+
+Thus, a doubly-robust estimator for $\tau$ may be constructed as
+\begin{align}
+\begin{aligned}
+    \tauhat &= n_1\inv\sumin \left[Y_{i1}A_i - \frac{(1-A_i)\pihat(\bW_{i0})Y_{i1} + \{A_i - \pihat(\bW_{i0})\}\muhat_1(\bW_{i0})}{1-\pihat(\bW_{i0})} - \right.\\
+    &\qquad\qquad \left.Y_{i0}A_i +  \frac{(1-A_i)\pihat_0(\bW_{i-1})Y_{i0} + \{A_i - \pihat_0(\bW_{i-1})\}\muhat_0(\bW_{i-1})}{1-\pihat_0(\bW_{i-1})}\right]
+\end{aligned}\label{tauhat}
+\end{align}
+where $\pihat, \pihat_0, \muhat_1, \muhat_0$ are estimates of the nuisance functions $\pi, \pi_0, \mu_1, \mu_0$ and $n_1 = \sumin A_i$.
+%
+There are two predominant strategies for estimating the nuisance functions. When the dataset is small, parametric models may be specified for the nuisance functions,
+as in, for example, \cite{callaway2021difference} and \cite{sant2020doubly}. However, parametric models are difficult to specify and often incur bias due to model misspecification, so when the dataset is not small we propose to use non-parametric machine learning methods to estimate the nuisance functions ($\pi, \pi_0, \mu_1, \mu_0$) in combination with cross-fitting \cite{chernozhukov2018double}. Cross-fitting separates the estimation of the nuisance functions from their evaluation in \eqref{tauhat}, allowing only weak assumptions on the complexity of the underlying nuisance functions to achieve root-$n$ consistent and asymptotically normal estimators of the causal effect \cite{kennedy2022semiparametric}. Intuitively, cross-fitting prevents a kind of overfitting that might otherwise occur when using non-parametric estimation methods.
+
+While cross-fitting has been described extensively elsewhere (see, e.g., \cite{kennedy2022semiparametric}), we briefly review its implementation. Specifically, we first randomly splitting the data into $K$ disjoint subsets (indexed from $k = 1, ..., K$) with $N_k$ observations, respectively. Next, for each subset, one estimates the nuisance functions on all data except the $k$-th subset and constructs the estimator $\hat{\tau}_k$ on the the $k$th subset. Finally, the cross-fit estimator is constructed as the sample-size weighted average of each of the $K$ estimators, i.e. $\sum_{k=1}^K\frac{N_k}{N}\hat{\tau}_k$.  
+
+Under minimal assumptions on the nuisance function estimates, $\tauhat$ will have an asymptotic normal distribution. This means that we may do standard inference and construct confidence intervals for $\tau$, even when using machine learning methods for estimation. Specifically, we employ the following assumption on the rates of convergence of the nuisance function estimates:
+\begin{assumption}[Nuisance function convergence]
+\begin{align}\label{asymptotic-convergence-assump}
+    &E\left[ \left\{\muhat_1(\bW_{i0}) - \mu_1(\bW_{i0} \right\}^2 \right]^{1/2} \times E\left[ \left\{\pihat(\bW_{i0}) - \pi(\bW_{i0} \right\}^2 \right]^{1/2} = o_p(\nnhalf)\\
+    &E\left[ \left\{\muhat_0(\bW_{i-1}) - \mu_0(\bW_{i-1} \right\}^2 \right]^{1/2} \times E\left[ \left\{\pihat_0(\bW_{i-1}) - \pi_0(\bW_{i-1} \right\}^2 \right]^{1/2} = o_p(\nnhalf)
+\end{align}
+\end{assumption}
+%
+The cross-fitting approach we have proposed in Section \ref{if-and-estimation} along with most off-the-shelf machine learning estimators is generally sufficient to ensure Assumption \ref{asymptotic-convergence-assump}, as has been noted in other contexts previously \cite{chernozhukov2018double}, such as for regression trees/random forests \cite{wager2015adaptive} or deep learning \cite{farrell2021deep}. This allows us to state the limiting distribution of the proposed estimator
+\begin{prop}\label{asymptotic-distribution}
+Under Assumptions \ref{asmp:consistency}, \ref{asmp:anticipation}, \ref{asmp:positivity}, \ref{stable-bias}, \ref{asymptotic-convergence-assump}, and additional regularity conditions in Appendix %\ref{app:prop-1}
+1, 
+%\begin{align}\label{normal-dist}
+    $n^{-1/2}\sigma\inv(\tauhat - \tau) \longrightarrow N(0, 1), \qquad \sigma^2 = E\{\phi(\bO_i)^2\}$.
+%\end{align}
+\end{prop}
+The proof of this proposition is ensured by previous results for the ATT \cite{chernozhukov2018double, kennedy2022semiparametric}, as our proposed estimator is the difference between two ATTs. We give details in Appendix %\ref{app:prop-1}
+1. And, as with previous results, Proposition 1 continues to hold if $\sigma$ is replaced by $\sigmahat$ defined by
+\begin{align}
+\begin{aligned}\label{sigmahat}
+    \sigmahat^2 &= n_1\inv\sumin \left(\left[Y_{i1}A_i - \frac{(1-A_i)\pihat(\bW_{i0})Y_i + \{A_i - \pihat(\bW_{i0})\}\muhat_1(\bW_{i0})}{1-\pihat(\bW_{i0})} - \right.\right.\\
+    &\qquad\qquad \left.\left.Y_{i0}A_i +  \frac{(1-A_i)\pihat_0(\bW_{i-1})Y_i + \{A_i - \pihat_0(\bW_{i-1})\}\muhat_0(\bW_{i-1})}{1-\pihat_0(\bW_{i-1})}\right] - \tauhat\right)^2
+    \end{aligned}
+\end{align}
+%
+The immediate consequence of Proposition \ref{asymptotic-distribution} is that a (1-$\alpha$)\% confidence interval can therefore be constructed as $\tauhat \pm z_{1-\alpha/2}\sigmahat$ where $z_{\gamma}$ is the $\gamma$th quantile of the standard normal distribution. We review an alternative multiplier bootstrap variance estimator in Appendix 2.%\ref{app:bootstrap}. 
+%
+
+\begin{remark}
+    Assumption \ref{asymptotic-convergence-assump} will not be ensured when parametric models are used to estimate nuisance functions without sample splitting unless both models are correctly specified. In Appendix 3 %\ref{app:parametric} 
+    we give a general form for the asymptotic variance under no assumptions about correct parametric model specification. Furthermore, we also note that it would be straightforward to compute design-based variances in the style of \cite{rambachan2020design}, which may be of interest in settings where units cannot be thought of as arising from a super-population of units.
+\end{remark}
+
+\begin{remark}
+    The use of non-parametric estimation methods in combination with influence-function based estimators has frequently been discouraged in the DiD literature. For example, \cite{sant2020doubly} propose using generalized linear models in combination with their influence-function based DiD estimator, arguing that the ``curse of dimensionality'' makes non-parametric methods less useful in practice. While we agree with this caution in a small-sample setting, non-parametric estimation methods can yield asymptotically normal and root-n consistent estimates under relatively weak conditions, even in a high-dimensional setting. For example, as noted by \cite{kennedy2022semiparametric}, if we assume that all true model propensity-score and regression models lie within some $s$-sparse model class, lasso-based estimates of the nuisance parameters can achieve root-n consistent and asymptotically normal estimates provided $s = o(\sqrt{n} / \log d)$ and that we're able to achieve $O_p(\sqrt{\frac{s \log d}{n}})$ nuisance estimation rates in the $L_2$ norm. By contrast, when using parametric models in combination with influence-function based parametric estimators, all models are likely misspecified in practice leading to inconsistent estimators. Influence-based estimators using parametric models for the nuisance parameters may be relatively less useful than non-parametric models. We therefore recommend using modern non-parametric and machine methods in combination with these estimators when the sample size is not small. Our accompanying R package implements our proposed method using SuperLearner, an ensemble of machine learning methods; however, our package can also accommodate generalized linear models for estimation if desired. 
+\end{remark}
+
+\begin{remark}
+    These methods easily extend to clustered data and staggered adoption settings, as well as to other treatment effects besides the ATT. See Appendix 4.
+\end{remark}
+
+
+
+
+\section{Simulations}\label{sims}
+We conduct two complementary sets of simulation studies. The first closely follows the setup from \cite{sant2020doubly} and compares the performance of the proposed DICE estimator to state-of-the-art DiD estimation methods. However, the space of possible data-generating mechanisms in the panel data setting is much broader than considered in \cite{sant2020doubly}. We therefore conduct a second set of simulation studies that allows a more thorough exploration of the performance of different estimators under a range of assumptions about the data-generating processes. For all simulations, we fit all models on five-hundred random datasets.
+
+We consider the following estimators:
+% \begin{itemize}
+    (i) Three implementations of DICE: one where we control for only one pre-period outcome (DICE-1) -- $\bW_{it} = (\bX_i, Y_{it})$ -- one where we control for two pre-period outcomes (DICE-2) -- $\bW_{it} = (\bX_i, Y_{it}, Y_{it-1})$ -- and one where we only use time-invariant covariates (DICE-0) -- $\bW_{it} = \bX_i$. The DICE-0 estimator is similar to the estimator in \cite{callaway2021difference} and \cite{sant2020doubly} but using machine learning models instead of parametric models; 
+    (ii) Two ignorability estimators, controlling for one (Ign-1) and two (Ign-2) pre-period outcomes, using augmented inverse probability weighting;
+    (iii) Augmented synthetic controls \cite{ben2021augmented, augsynth-package} controlling for three pre-period outcomes. This is essentially an additional (regression-based) ignorability estimator using regularized linear models \cite{bruns2023augmented};
+    (iv) A standard DiD estimator;
+    (v) The doubly-robust conditional DiD estimator given by \cite{sant2020doubly}.
+% \end{itemize}
+
+For the Ign and DICE estimators, we use cross-fitting and a weighted combination of GLMs, Random Forests, and GAMs, where the weights on each model are learned using SuperLearner \cite{van2007super, polley2019package}. For all estimators except for augmented synthetic controls, we conduct inference using the empirical variance of the estimated influence functions and standard normal quantiles. We do not conduct inference for augmented synthetic controls because there are not enough pre-treatment time-periods to use the default conformal inference based approach \cite{chernozhukov2021exact} implemented in the \texttt{augsynth} package. Below, we report bias, root mean squared error (RMSE), average 95\% confidence interval length (CIL), and 95\% confidence interval coverage (Coverage). 
+
+Before getting into details about the simulations, we briefly give motivation and high-level results. In the first simulation, we modify the simulations in \cite{sant2020doubly} such that a variable required for conditional parallel trends is not available. Here we show that, while DiD estimators incur bias due to the omitted variable, DICE and ignorability estimators are able to perform well because pre-period outcomes are able to proxy for the omitted variable. We further show how positivity violations can degrade the performance of ignorability estimators and how, in this setting, DICE suffers less from positivity issues than ignorability estimators.
+
+In the second simulation setting, we start from a setting where parallel trends holds but ignorability does not and show that DICE is competitive with DiD (ignorability estimators perform poorly). We then go on to vary the simulation parameters away from parallel trends in various ways and show that (generally speaking) DICE outperforms all other estimators (often by a factor of two or more in terms of RMSE) no matter how we vary the simulation.
+
+
+\subsection{First data-generating process}
+\subsubsection{Setup}
+We first conduct a simulation study that closely follows \cite{sant2020doubly}. However, we make two key modifications to their specification: first, we modify the levels of overlap in pre-treatment outcomes; second, we consider a setting where conditional parallel trends does not hold given the observed covariates. To be precise, we consider a generic four-dimensional covariate $\bW = (W_1, W_2, W_3, W_4)$ and define regression and propensity score functions:
+$f_{reg}(\bW) = 205 + 27.4 W_1 + 13.7 (W_2 + W_3 + W_4)$, 
+$f_{ps}(\bW) = 0.75 (-W_1 + 0.5W_2 - 0.5W_3 - 0.25W_4)$.
+We take $n = 1,000$ independent draws of a four-dimensional covariate vector $\bX$ from $MVN(0, I_4)$, where $I_4$ is a 4x4 identity matrix. We then take nonlinear transformations of $\bX$, which we call $\tilde{\bZ}$, and then standardize $\tilde{\bZ}$ to obtain $\bZ$. Specifically, define $\tilde{Z}_1 = \exp(0.5X_1)$, $\tilde{Z}_2 = 10 + X_2 / (1 + \exp(X_1))$, $\tilde{Z}_3 = (0.6 + X_1X_3/25)^3$, and $\tilde{Z}_4 = (20 + X_2 + X_4)^2$. For each covariate $j = 1, ..., 4$, we define $Z_j = (\tilde{Z}_j - \mathbb{E}[\tilde{Z}_j]) / \sqrt{Var(\tilde{Z}_j)}$. For $t = 1, ..., 4$, we build on \cite{kang2007demystifying} and \cite{sant2020doubly} and consider the following data-generating process:
+$Y_t(1) = Y_t(0) = 0.1tf_{reg}(\bX) + v(A, \bX; \zeta) + \epsilon_t$, %\qquad 
+$A = 1(\text{expit}(f_{ps}(\bX)) \ge U)$, 
+where $\epsilon_t$ is an independent standard normal random variable, $U$ is an independent random uniform variable, and $v(A, \bX; \zeta)$ is an independent normal random variable with mean $f_{reg}(\bX)(1 + \zeta A)$ and variance one. We change the parameter $\zeta$ to explore different levels of overlap in the pre-treatment outcomes. When there is less overlap in the pre-treatment outcomes, Assumption \ref{asmp:positivity} becomes (nearly) violated. 
+
+We consider two sets of observed data $\bO = (\bO_i)_{i=1, ...n}$, which we call the \textit{linear} and \textit{non-linear} cases. In the linear case, we consider data where the true covariates $X_2, X_3, X_4$ are available for analysis $\bO_i = (Y_{i-2}, ..., Y_{i1i}, A_i, X_{i2}, X_{i3}, X_{i4})$. In the non-linear case, only the transformed covariates $Z_2, Z_3, Z_4$ are available but not the $X$s: $\bO_i = (Y_{i-2}, ..., Y_{i1}, A_i, Z_{i2}, Z_{i3}, Z_{i4})$. In both cases the observed data do not include the first covariate $X_{i1}$ or $Z_{i1}$. In contrast to the simulation in \cite{sant2020doubly}, this simulation includes time-varying unobserved heterogeneity due to omission of $X_1$ and $Z_1$. As a result, conditional parallel trends does not hold in our simulations, though it would if we observed all four covariates.\footnote{Notice that $X_1$ has the strongest confounding effect on the outcome as it has the strongest effect on both the treatment assignment and outcome models.} We allow $\zeta \in \{0, 0.1, 0.3, 0.5\}$, where the higher we set $\zeta$ the less overlap in the pre-treatment outcome levels between the treatment and control groups. When $\zeta = 0$, both ignorability and conditional parallel trends would hold were we to observe all covariates. We choose this specification because we believe that in practice parallel trends is unlikely to hold exactly.
+
+\subsubsection{Results}
+Table~\ref{tab:sim1a} presents the results in both the linear and nonlinear settings when $\zeta = 0$. The results illustrate that the estimators that control for pre-period outcomes (DICE-1, DICE-2, Ign-1, Ign-2, Augsynth) have bias close to zero in both settings. This suggests that controlling for pre-period outcomes is sufficient to approximately control for confounding, while the estimators that rely strictly on parallel trends suffer from bias. While the DICE-1 and DICE-2 estimators have low bias, their RMSEs are somewhat higher than the ignorability-based estimation approaches (Ign-1, Ign-2, and AugSynth). The additional bias correction from DICE appears unnecessary in this simulation, and the estimation of the bias therefore induces additional variability and no bias. The worst performing estimators in terms of bias are the DiD, cDiD, and DICE-0 estimators. Interestingly, all three of these estimators perform comparably, possibly a function of the relatively small effects of the included covariates. Overall, these results illustrate how DICE and ignorability estimators that take advantage of pre-period outcomes can overcome omitted variables in some settings and how DICE is competitive with ignorability estimators when ignorability approximately holds.
+
+\begin{table}
+\centering
+\begin{tabular}{l>{}l>{}lll>{}l>{}lll}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{4}{c}{Linear} & \multicolumn{4}{c}{Nonlinear} \\
+\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){6-9}
+Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\midrule
+DID & -0.21 & 0.31 & 0.97 & 88.2 & -0.22 & 0.34 & 0.97 & 84\\
+cDID & -0.19 & 0.28 & 0.79 & 83.7 & -0.24 & 0.35 & 0.9 & 80.3\\
+DICE-0 & -0.2 & 0.29 & 0.79 & 82.8 & -0.24 & 0.33 & 0.87 & 80.2\\
+Ign-1 & 0 & 0.1 & 0.38 & 93.8 & -0.01 & 0.1 & 0.39 & 96\\
+Ign-2 & \textbf{0} & \textbf{0.09} & 0.33 & 93.2 & -0.01 & \textbf{0.09} & 0.34 & 94.2\\
+AugSynth & 0.01 & 0.18 & - & - & 0 & 0.15 & - & -\\
+DICE-1 & 0 & 0.17 & 0.66 & 94 & 0.01 & 0.17 & 0.67 & 95.2\\
+DICE-2 & 0 & 0.13 & 0.51 & 94.5 & 0 & 0.13 & 0.51 & 94.8\\
+\bottomrule
+\end{tabular}
+\caption{Simulation results comparing DICE to ignorability and DiD estimators in the linear setting of data-generating mechanism 1 with $\zeta = 0$. Performance over 500 simulations is measured in terms of bias, root mean squared error (RMSE), confidence interval length (CIL), and 95\% confidence interval coverage (``coverage").\label{tab:sim1a}}
+\end{table}
+
+Table~\ref{tab:sim1b} presents results when setting $\zeta = 0.1$. Note that in this setting none of the key identifying assumptions (ignorability, conditional parallel trends, or stable bias) hold. Changing $\zeta$ also causes a decreased level of overlap between the pre-treatment outcomes in the treated and control groups and causes a near violation of Assumption \ref{asmp:positivity}. These changes do not effect the DiD estimators but have two implications for the performance of the DICE and ignorability estimators. First, because stable bias and ignorability do not hold, these estimators incur much more bias than when $\zeta = 0$. Second, because Assumption \ref{asmp:positivity} is closer to being violated, the variances and associated confidence intervals get larger. These changes lead to unacceptably large biases in the ignorability estimators, but the DICE estimators remain competitive with the DiD and cDiD estimators, with DICE-1 performing the best in both the linear and non-linear settings. In  Appendix 6.1 %\ref{app:sim-1} 
+we display results setting $\zeta = 0.3, 0.5$. The results are consistent with this trend, with worsening performance among the DICE and Ign estimators, and the performance of the cDiD and DiD estimators remaining consistent.
+
+\begin{table}
+\centering
+\begin{tabular}{l>{}l>{}lll>{}l>{}lll}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{4}{c}{Linear} & \multicolumn{4}{c}{Nonlinear} \\
+\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){6-9}
+Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\midrule
+DID & -0.22 & 0.33 & 0.97 & 85.8 & -0.21 & 0.32 & 0.96 & 85.8\\
+cDID & -0.19 & 0.28 & 0.79 & 86 & -0.23 & 0.32 & 0.89 & 83.5\\
+DICE-0 & -0.2 & 0.29 & 0.79 & 85 & -0.22 & 0.32 & 0.87 & 82.8\\
+Ign-1 & -1.55 & 1.55 & 0.49 & 0 & -1.55 & 1.56 & 0.49 & 0\\
+Ign-2 & -2.38 & 2.39 & 0.66 & 0 & -2.39 & 2.4 & 0.65 & 0\\
+AugSynth & -3.22 & 3.25 & - & - & -3.25 & 3.28 & - & -\\
+DICE-1 & \textbf{0.13} & \textbf{0.23} & 0.71 & 89.8 & \textbf{0.13} & \textbf{0.23} & 0.7 & 87.8\\
+DICE-2 & 0.22 & 0.32 & 0.79 & 78.7 & 0.22 & 0.32 & 0.77 & 78.8\\
+\bottomrule
+\end{tabular}
+\caption{Simulation results comparing DICE to ignorability and DiD estimators in the linear setting of data-generating mechanism 1 with $\zeta = 0.1$. Performance over 500 simulations is measured in terms of bias, root mean squared error (RMSE), confidence interval length (CIL), and 95\% confidence interval coverage (``coverage").\label{tab:sim1b}}
+\end{table}
+
+\subsection{Second data-generating process}
+\subsubsection{Setup}
+The previous simulations make somewhat restrictive assumptions on the data-generating processes. For example, it is unlikely that coefficients on the unobserved covariates change linearly with time. Additionally, prior period outcomes may directly enter the outcome model. However, the above specification becomes complex when incorporating these nuances due to the presence of covariates. We instead consider a setting where the data-generating process in each time period is only a function of one unobserved covariate and one prior-period outcome, with no other observed covariates entering the outcome model. Specifically, we generate data according to the following general model:
+$Y_t(1) = Y_t(0) = \beta_t f(\theta) + \gamma_t g(Y_{t-1}(0)) + (t - 1) + \epsilon_t, t = -2, -1, 0, 1$, %\qquad 
+$A = 1(\text{expit}(f(\theta)) > U)$ where $\theta$, $Y_{-2}$, and $\epsilon_t$ are all independent standard normal random variables.
+
+We consider several parameterizations of $(\beta_t, \gamma_t, f, g, \alpha)$. First, consider the possible specification of $\gamma_t$, which govern the association between the current outcome and previous outcomes:
+%\begin{enumerate}
+    (1) No prior-period effects: $\gamma_t = \gamma = 0$; 
+    (2) Constant prior-period effects: $\gamma_t = \gamma \neq 0$;
+    (3) Linear effect growth: $\gamma_t - \gamma_{t-1} = c > 0$;
+    (4) Random effect changes: $\gamma_t - \gamma_{t-1} = c_t \neq 0$.
+%\end{enumerate}
+We have the same set of possible specifications for $\beta_t$, except that we do not consider $\beta_t = 0$. Additionally, we consider linear and additive specifications (a third nonlinear specification is given in Appendix 6.2.%\ref{app:sim-2}). 
+Linear corresponds to $f, g$ being the identity function, and additive corresponds to $f(x) = \text{sign}(x)\exp(\lvert \sin(x) \rvert)(\lvert x\rvert > 1) + (0.9x + x^3)(\lvert x\rvert <= 1)$ and $g(x) = (x - x^2)(\lvert x\rvert <= 1.5) + 2\text{sign}(x)\log(\lvert x\rvert)(\lvert x\rvert > 1.5)$ and $g(x) = (x - x^2)(\lvert x\rvert <= 1.5) + 2\text{sign}(x)\log(\lvert x\rvert)(\lvert x\rvert > 1.5)$. 
+\begin{remark}
+    These simulation settings were chosen to explore a wide range of potential data-generating processes and not to simulate under the required assumptions of any of the methods. Thus it is not expected that bias will be 0 for any of the estimators necessarily in most settings.
+\end{remark}
+
+\subsubsection{Results}
+First consider the results in the conventional DID setting given in Table \ref{sim-table-2}: the linear specification when previous outcomes do not directly effect the current outcome ($\gamma_t = \gamma = 0$) and the effect of $\theta$ is constant over time $\beta_t = \beta$. Traditional DiD performs the best, but even in this setting the DICE methods are competitive with DiD. Augmented synthetic controls and the ignorability estimators have RMSEs that are 2-4 times higher then DICE. Outside of this setting, the DICE-1 and DICE-2 estimators outperform all other estimators by at least a factor of about 2 in terms of RMSE, with two exceptions. 
+
+Results for the additive setting are similar and are given in Table \ref{sim-table-3}. Results for the nonlinear setting are also generally similar, though there are more instances of violations of Assumption \ref{asmp:positivity}, which degrades the performance of DICE and ignorability estimators dramatically. See Appendix 6.2. %\ref{app:sim-2}.
+
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{l>{}l>{}lll>{}l>{}lll}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{4}{c}{$\beta_t = \beta$} & \multicolumn{4}{c}{$\beta_t - \beta_{t-1} = d$} \\
+\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){6-9}
+Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\midrule
+\endfirsthead
+\multicolumn{9}{@{}l}{\textit{(continued)}}\\
+\toprule
+Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\midrule
+\endhead
+\endfoot
+\bottomrule
+\endlastfoot
+\addlinespace[0.3em]
+\multicolumn{9}{l}{\textbf{$\gamma_t = \gamma = 0$}}\\
+\hspace{1em}DID & 0 & \textbf{0.09} & 0.35 & 94.8 & 0.42 & 0.43 & 0.37 & 0.8\\
+\hspace{1em}DICE-0 & \textbf{0} & 0.1 & 0.4 & 94 & 0.24 & 0.27 & 0.42 & 38\\
+\hspace{1em}Ign-1 & 0.46 & 0.46 & 0.35 & 0 & 0.59 & 0.6 & 0.45 & 0\\
+\hspace{1em}Ign-2 & 0.32 & 0.33 & 0.34 & 5.8 & 0.46 & 0.47 & 0.43 & 1.4\\
+\hspace{1em}AugSynth & 0.24 & 0.26 & 0.96 & - & 0.43 & 0.44 & 1.7 & -\\
+\hspace{1em}DICE-1 & 0.01 & 0.13 & 0.5 & 92.8 & \textbf{-0.07} & \textbf{0.17} & 0.62 & 93.4\\
+\hspace{1em}DICE-2 & 0.01 & 0.13 & 0.49 & 94.6 & -0.13 & 0.2 & 0.58 & 83.6\\
+\addlinespace[0.3em]
+\multicolumn{9}{l}{\textbf{$\gamma_t = \gamma = c$}}\\
+\hspace{1em}DID & 0.83 & 0.84 & 0.34 & 0 & 1.62 & 1.63 & 0.51 & 0\\
+\hspace{1em}DICE-0 & 0.39 & 0.4 & 0.35 & 1.2 & 1.01 & 1.02 & 0.49 & 0\\
+\hspace{1em}Ign-1 & 0.29 & 0.3 & 0.35 & 10.8 & 0.56 & 0.57 & 0.45 & 0.6\\
+\hspace{1em}Ign-2 & 0.28 & 0.3 & 0.34 & 12.2 & 0.46 & 0.47 & 0.43 & 2.2\\
+\hspace{1em}AugSynth & 0.27 & 0.28 & 1.09 & - & 0.43 & 0.45 & 1.74 & -\\
+\hspace{1em}DICE-1 & -0.1 & 0.16 & 0.47 & 84.4 & -0.2 & 0.24 & 0.51 & 64.4\\
+\hspace{1em}DICE-2 & \textbf{-0.08} & \textbf{0.16} & 0.48 & 89 & \textbf{-0.19} & \textbf{0.24} & 0.58 & 76.4\\
+\addlinespace[0.3em]
+\multicolumn{9}{l}{\textbf{$\gamma_t - \gamma_{t-1} = c$}}\\
+\hspace{1em}DID & 1.38 & 1.38 & 0.47 & 0 & 2.28 & 2.28 & 0.67 & 0\\
+\hspace{1em}DICE-0 & 0.41 & 0.43 & 0.38 & 1.2 & 1.03 & 1.04 & 0.54 & 0\\
+\hspace{1em}Ign-1 & 0.25 & 0.27 & 0.34 & 18.8 & 0.47 & 0.48 & 0.43 & 2.4\\
+\hspace{1em}Ign-2 & 0.26 & 0.27 & 0.34 & 17 & 0.44 & 0.45 & 0.43 & 3.4\\
+\hspace{1em}AugSynth & 0.25 & 0.26 & 1.01 & - & 0.44 & 0.45 & 1.76 & -\\
+\hspace{1em}DICE-1 & -0.07 & 0.14 & 0.47 & 89.6 & \textbf{-0.18} & \textbf{0.23} & 0.54 & 72.4\\
+\hspace{1em}DICE-2 & \textbf{-0.07} & \textbf{0.14} & 0.48 & 89.8 & -0.19 & 0.25 & 0.58 & 74.2\\*
+\caption{Simulation results comparing DICE to ignorability and DiD estimators in the linear setting of data-generating mechanism 2. Performance over 500 simulations is measured in terms of bias, root mean squared error (RMSE), confidence interval length (CIL), and 95\% confidence interval coverage (``coverage"). \label{sim-table-2}}%Columns indicate whether the effect of the unobserved parameter $\theta$ is constant ($\beta_t = \beta$) or changes over time ($\beta_t - \beta_{t-1} = d$). Results are also separated by the effect of the previous timepoint's outcome: no effect of prior-period outcome ($\gamma_t = \gamma = 0$), constant prior-period-outcome effect ($\gamma_t = \gamma = c$), and changing prior-period-outcome effect ($\gamma_t - \gamma_{t-1} = c)$. Results are aggregated over 500 simulations of the linear specification.}
+\end{longtable}
+    
+\begin{longtable}{l>{}l>{}lll>{}l>{}lll}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{4}{c}{$\beta_t = \beta$} & \multicolumn{4}{c}{$\beta_t - \beta_{t-1} = d$} \\
+\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){6-9}
+Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\midrule
+\endfirsthead
+\multicolumn{9}{@{}l}{\textit{(continued)}}\\
+\toprule
+Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\midrule
+\endhead
+
+\endfoot
+\bottomrule
+\endlastfoot
+\addlinespace[0.3em]
+\multicolumn{9}{l}{\textbf{$\gamma_t = \gamma = c$}}\\
+\hspace{1em}DID & 0.1 & 0.15 & 0.43 & 84 & 0.62 & 0.63 & 0.47 & 0\\
+\hspace{1em}DICE-0 & 0.22 & 0.24 & 0.38 & 38.4 & 0.57 & 0.58 & 0.41 & 0.4\\
+\hspace{1em}Ign-1 & 0.37 & 0.38 & 0.37 & 1.8 & 0.63 & 0.64 & 0.47 & 0.2\\
+\hspace{1em}Ign-2 & 0.34 & 0.35 & 0.37 & 4.8 & 0.57 & 0.59 & 0.46 & 0.4\\
+\hspace{1em}AugSynth & 0.12 & 0.17 & 0.56 & - & 0.44 & 0.46 & 1.75 & -\\
+\hspace{1em}DICE-1 & \textbf{-0.03} & \textbf{0.13} & 0.53 & 96 & -0.1 & 0.18 & 0.59 & 89\\
+\hspace{1em}DICE-2 & -0.06 & 0.14 & 0.5 & 93.2 & \textbf{-0.08} & \textbf{0.17} & 0.58 & 91\\
+\addlinespace[0.3em]
+\multicolumn{9}{l}{\textbf{$\gamma_t - \gamma_{t-1} = c$}}\\
+\hspace{1em}DID & 0.28 & 0.31 & 0.45 & 32.6 & 0.77 & 0.78 & 0.51 & 0\\
+\hspace{1em}DICE-0 & 0.19 & 0.23 & 0.4 & 52.6 & 0.5 & 0.52 & 0.44 & 2\\
+\hspace{1em}Ign-1 & 0.33 & 0.35 & 0.39 & 7.6 & 0.53 & 0.54 & 0.49 & 0.8\\
+\hspace{1em}Ign-2 & 0.3 & 0.32 & 0.39 & 12 & 0.5 & 0.51 & 0.48 & 0.6\\
+\hspace{1em}AugSynth & 0.05 & 0.14 & 0.46 & - & 0.38 & 0.41 & 1.53 & -\\
+\hspace{1em}DICE-1 & \textbf{-0.02} & 0.14 & 0.54 & 93.8 & -0.09 & 0.18 & 0.59 & 91.4\\
+\hspace{1em}DICE-2 & -0.03 & \textbf{0.14} & 0.51 & 94.2 & \textbf{-0.07} & \textbf{0.17} & 0.57 & 90.4\\*
+\caption{Simulation results comparing DICE to ignorability and DiD estimators for the additive setting of data-generating process 2. Performance over 500 simulations is measured in terms of bias, root mean squared error (RMSE), confidence interval length (CIL), and 95\% confidence interval coverage (``coverage").}\\
+\label{sim-table-3}
+\end{longtable}
+
+\section{Estimating the effect of health system affiliation on quality of care}\label{section:real-data}
+
+Health systems, commonly known to be a group of affiliated health care providers including hospitals and physician organizations, have comprised an increasing share of the health care market in recent years \cite{furukawa2020consolidation}. Because health systems are still relatively new, the effect of health system affiliation on the quality of care delivered by physician organizations is still uncertain.
+
+We use Medicare Fee-for-service claims data from 2013-2018 to study the effect of health system affiliation on four measures of the quality of care received by Medicare beneficiaries. These four quality measures come from the Health Effectiveness Data and Information Set and are approved by the National Quality Forum. Health system affiliation was determined by examining the Medicare Provider Enrollment, Chain, and Ownership System and Internal Revenue Service Form 990 database. Beneficiaries were attributed to physician organizations (POs, identified by Tax Identification Numbers) at which they received the plurality of their primary care visits during the calendar year. 
+
+To estimate the effect of affiliating in year $t, t = 2015, 2016, 2017, 2018$ on outcomes in that same year, we let $A_j =1$ for POs who were first affiliated in year $t$ and $A_j = 0$ for POs who never affiliated during our study period. This is a clustered data setting (see Appendix 4.2) because beneficiaries are clustered within POs and POs were the units affiliating with health systems. Beneficiaries were included in the analysis of year $t$ if they were eligible for the quality measure and were attributed to the same PO in each of the following years: $t - 2, t-1, t$. For each year $t$, we estimated the ATT, taking the outcome in year $t$ to be the post-period outcome $Y_{ji1}$, and the outcome in year $t -1$ to be the final pre-period outcome $Y_{ji0}$ for beneficiary $i$ in PO $j$.
+
+We adjusted for the following beneficiary-level characteristics: HCC risk score (a measure of health status), dual eligibility for Medicaid and Medicare (a measure of low income), social deprivation index (a measure of socioeconomic status in the beneficiary's community), age, race, place of residence (rural, urban, or small town), and an indicator of Medicare eligibility due to disability prior to aging into eligibility. In addition to these beneficiary-level covariates, we adjusted for PO-level aggregates of the same characteristics, as well as the following PO-level characteristics: number of attributed beneficiaries, number of physicians, and an indicator of including both primary care and specialists in the PO. To manage computation time, we subsampled within each affiliating and non-affiliating TIN, up to 1,000 beneficiaries in each affiliating TIN and up to 50 beneficiaries in each non-affiliating TIN. We used the multiplier bootstrap outlined in Appendix 2 %\ref{app:bootstrap} 
+for all standard errors. We also estimated aggregated effects, similar to equation (2) in Appendix 4.2, combining the estimated effects across years of affiliation to arrive at a single affiliation effect.
+
+Aggregating across years, we estimate that affiliation has a sizable negative effect on breast cancer screening but smaller effects on the other outcomes. We estimate that the breast cancer screening rate is about 1.43 perecentage points lower in the year of affiliation than it would have been in the absence of affiliation (95\% CI [-2.43, -0.42]). We find that the naive ATT for affiliation (based on ignorability) in the year of affiliation is 3.71 percentage points (95\% CI [2.82, 4.61]), but in the year prior to affiliation, the ATT was even higher: 5.14 percentage points (95\% CI [3.88, 6.40]). For the other outcomes, we found smaller effects of -0.73 percentage points on adherence to diabetes medication, -0.06 percentage points on adherence to hypertension medication, and 0.36 percentage points on receipt of an eye exam among diabetes patients. More detailed results broken out by year of first affiliating with a health system are given in Figure \ref{real-data-fig}. Effects on breast cancer screening appear to have been stronger for POs who affiliated in 2015 and 2016.
+
+\begin{figure}
+\begin{center}
+    \includegraphics[scale=0.6]{plots/real-data-plot-new.png}
+\end{center}
+\caption{Estimates of the effect of health system affiliation in the year of affiliation (2015-2018) on four health care quality measures. Points correspond to point estimates and line ranges correspond to 95\% multiplier bootstrap confidence intervals.}\label{real-data-fig}
+\end{figure}
+
+
+
+\section{Discussion}\label{discussion}
+
+We have proposed a very general approach for estimating treatment effects in longitudinal/panel data settings. Generalized DiD uses a stable bias assumption that is significantly weaker than either the no unmeasured confounding assumption underpinning ignorability estimators and significantly more flexible than the parallel trends assumption underpinning DiD estimators. Our approach is fully non-parametric and is implemented in an R package available at (blinded for submission).%\texttt{https://github.com/mrubinst757/gdid}.
+
+Generalized DiD also builds upon the ``in-time'' placebo tests frequently used in the synthetic controls literature. Specifically, \cite{abadie2015comparative} propose using pre-treatment data to predict pre-treatment outcomes as a type of validity check on the primary synthetic controls estimate. These tests produce error estimates that are essentially equivalent to the bias estimates that we propose. The key difference is that these tests are not used to correct the synthetic controls estimate -- instead, practitioners simply examine the pre-treatment errors to heuristically evaluate the validity of the synthetic controls estimate. There are at least two problems with this procedure generalized DiD solves: first, the pre-treatment errors may be large, suggesting that the primary estimate is invalid. Second, reporting the primary estimate conditional on small pre-treatment errors may lead to inflated Type I error rates, akin to issues identified with testing parallel trends in DiD \cite{roth2022pretest}. Generalized DiD solves this problem by essentially building the placebo tests into the estimation procedure, specifically by subtracting off some function of these ``placebo'' errors from the primary estimate. One can therefore think of generalized DiD as a more principled version of these ``in-time'' placebo tests.
+
+On the other hand, the price of the stable bias assumption is a stronger positivity assumption (Assumption \ref{asmp:positivity}), which must be carefully considered when applying these methods. In settings where the positivity may be nearly violated, one may remove $\bYbar_{i0}$ from $\bW_{i0}$ and only condition on $\bX_i$ (as in the DICE-0 estimator in Section \ref{sims}), or one may modify $\bW_{i0}$ to include functions of the pre-period outcomes for which there is better overlap, like the trends in the pre-period outcomes $Y_{it} - Y_{it-1}$ rather than the outcomes themselves (often done in the synthetic control literature \cite{abadie2021using}).
+
+The connection between our estimator and typical ignorability estimators opens up a number of potentially interesting avenues for future research into potential violations of DICE's required assumptions. Another potential way of addressing positivity violations is to use targeted maximum likelihood \cite{van2006targeted, schuler2017targeted}, which has been shown previously to handle positivity violations well \cite{porter2011relative}, instead of our approach based on augmented inverse probability weighting. Also, violations of the stable bias assumption could potentially be evaluated by adapting methods for omitted variable bias of causal effects under ignorability \cite{chernozhukov2022long}. 
+\bibliographystyle{plain}
+
+\bibliography{did-bib.bib}
+\end{document}
