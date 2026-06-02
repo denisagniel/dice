@@ -11,6 +11,11 @@ args <- commandArgs(trailingOnly = TRUE)
 n_reps <- ifelse(length(args) >= 1, as.integer(args[1]), 5)
 sample_size <- ifelse(length(args) >= 2, as.integer(args[2]), 1000)
 scenario_idx <- if (length(args) >= 3) as.integer(args[3]) else NULL
+# 4th arg: "fast" for SL.glm only (~5s/rep), "full" for SL.glm+ranger+gam (~54s/rep)
+sl_mode <- ifelse(length(args) >= 4, args[4], "full")
+
+# Seed offset for parallel chunks (set via DICE_SEED_OFFSET env var)
+seed_offset <- as.integer(Sys.getenv("DICE_SEED_OFFSET", "0"))
 
 library(tidyverse)
 library(sandwich)  # for vcovHC
@@ -76,7 +81,12 @@ if (!is.null(scenario_idx)) {
   scenarios <- scenarios %>% filter(idx == scenario_idx)
 }
 
-sl.libs <- c("SL.glm", "SL.ranger", "SL.gam")
+if (sl_mode == "fast") {
+  sl.libs <- "SL.glm"
+} else {
+  sl.libs <- c("SL.glm", "SL.ranger", "SL.gam")
+}
+cat(sprintf("SL mode: %s (libs: %s)\n", sl_mode, paste(sl.libs, collapse=", ")))
 
 cat(sprintf("=== Simulation 2: %d reps, n=%d, %d scenarios ===\n",
             n_reps, sample_size, nrow(scenarios)))
@@ -203,7 +213,7 @@ for (s in 1:nrow(scenarios)) {
   sc <- scenarios[s, ]
   cat(sprintf("\n--- Scenario %d: %s ---\n", sc$idx, sc$name))
 
-  set.seed(sc$idx * 1000)
+  set.seed(sc$idx * 1000 + seed_offset)
   pop_data <- GeneratePopulation(1e5, sc$theta_coefs[[1]], sc$pre_y_coefs[[1]])
 
   for (model_name in c("Linear", "No theta-Y interactions", "Nonlinear")) {
@@ -246,8 +256,9 @@ cat("\n\n=== SUMMARY ===\n")
 print(summary_results, n = 50)
 
 # Save results
-outfile <- sprintf("scripts/results/sim2_results_%dreps_n%d.rds",
-                   n_reps, sample_size)
+chunk_id <- Sys.getenv("SLURM_ARRAY_TASK_ID", "local")
+outfile <- sprintf("scripts/results/sim2_results_%dreps_n%d_task%s.rds",
+                   n_reps, sample_size, chunk_id)
 dir.create("scripts/results", showWarnings = FALSE)
 saveRDS(final_results, outfile)
 cat(sprintf("\nResults saved to: %s\n", outfile))
