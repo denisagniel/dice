@@ -25,9 +25,13 @@
 # Total reps per scenario: 33 x 9 = 297 (full) or 57 x 9 = 513 (fast)
 # 500 reps in fast mode is recommended for initial results
 #
-# Usage: sbatch scripts/slurm_sim2.sh
+# Usage: cd /path/to/dice && sbatch scripts/slurm_sim2.sh
 
-module load R/4.3.0  # adjust as needed
+# === CLUSTER CONFIG (edit for your environment) ===
+module load R/4.3.0  # adjust: e.g., module load r/4.4.0
+
+# Change to project root (SLURM_SUBMIT_DIR is where sbatch was called)
+cd "${SLURM_SUBMIT_DIR}"
 
 # Map array task to scenario (1-10) and chunk (1-9)
 SCENARIO=$(( (($SLURM_ARRAY_TASK_ID - 1) / 9) + 1 ))

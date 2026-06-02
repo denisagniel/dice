@@ -20,7 +20,17 @@ seed_offset <- as.integer(Sys.getenv("DICE_SEED_OFFSET", "0"))
 library(tidyverse)
 library(sandwich)  # for vcovHC
 
-setwd("/Users/dagniel/RAND/rprojects/other/dice")
+# Set working directory to project root (handles both local and cluster)
+if (Sys.getenv("SLURM_SUBMIT_DIR") != "") {
+  setwd(Sys.getenv("SLURM_SUBMIT_DIR"))
+} else if (file.exists("gdid/R/gdid.R")) {
+  # Already in project root
+} else if (file.exists("../gdid/R/gdid.R")) {
+  setwd("..")
+} else {
+  stop("Cannot find project root. Run from the dice/ directory.")
+}
+
 source("gdid/R/gdid.R")
 source("gdid/R/sim_callaway_integration.R")
 source("scripts/att.R")

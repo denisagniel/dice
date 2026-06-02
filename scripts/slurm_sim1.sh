@@ -13,9 +13,12 @@
 # Total: 504 reps (28 x 18) across 2 models (Linear, Nonlinear)
 # Timing: ~3 min/rep (2 models) with full SL → 28 reps ≈ 84 min
 #
-# Usage: sbatch scripts/slurm_sim1.sh
+# Usage: cd /path/to/dice && sbatch scripts/slurm_sim1.sh
 
-module load R/4.3.0  # adjust as needed
+# === CLUSTER CONFIG (edit for your environment) ===
+module load R/4.3.0  # adjust: e.g., module load r/4.4.0
+
+cd "${SLURM_SUBMIT_DIR}"
 
 N_REPS=28
 SAMPLE_SIZE=1000

@@ -15,9 +15,12 @@
 # Each job: 56 reps x 4s ≈ 4 min (fast) or 56 reps x 30s ≈ 28 min (full)
 # Total: 56 x 9 = 504 reps per sigma_alpha
 #
-# Usage: sbatch scripts/slurm_sim3.sh
+# Usage: cd /path/to/dice && sbatch scripts/slurm_sim3.sh
 
-module load R/4.3.0  # adjust as needed
+# === CLUSTER CONFIG (edit for your environment) ===
+module load R/4.3.0  # adjust: e.g., module load r/4.4.0
+
+cd "${SLURM_SUBMIT_DIR}"
 
 # Map array task to sigma_alpha scenario (1-4) and chunk (1-9)
 SCENARIO_IDX=$(( (($SLURM_ARRAY_TASK_ID - 1) / 9) + 1 ))
