@@ -69,4 +69,43 @@ if (length(sim1_files) > 0) {
   write_csv(sim1_summary, file.path(results_dir, "sim1_paper_table.csv"))
 }
 
+# Combine Simulation 3 results (TWFE)
+sim3_files <- list.files(results_dir, pattern = "sim3_twfe_results_", full.names = TRUE)
+if (length(sim3_files) > 0) {
+  cat("\n\n=== Simulation 3 (TWFE) Results ===\n")
+  sim3_all <- map(sim3_files, readRDS) %>% bind_rows()
+
+  tau <- 2  # true ATT for Sim 3
+  sim3_summary <- sim3_all %>%
+    filter(!grepl("Bias|ERROR", estimator)) %>%
+    group_by(scenario, estimator) %>%
+    summarize(
+      mean_est = mean(estimate, na.rm = TRUE),
+      bias = mean(estimate, na.rm = TRUE) - tau,
+      rmse = sqrt(mean((estimate - tau)^2, na.rm = TRUE)),
+      sd = sd(estimate, na.rm = TRUE),
+      coverage = mean(lci < tau & uci > tau, na.rm = TRUE),
+      n_reps = sum(!is.na(estimate)),
+      .groups = "drop"
+    )
+
+  cat("\nFull summary:\n")
+  print(sim3_summary, n = 80)
+
+  key_estimators_3 <- c("DiD", "gDiD", "gIgn-lag1", "gIgn-lag2",
+                         "Ign-lag1", "Ign-lag2",
+                         "Callaway-mean-1-t1.00-mr", "Callaway-mean-S-t1.00-mr",
+                         "Callaway-mean-1-t2.00-mr", "Callaway-mean-S-t2.00-mr")
+
+  sim3_paper <- sim3_summary %>%
+    filter(estimator %in% key_estimators_3) %>%
+    arrange(scenario, estimator)
+
+  cat("\n\nPaper-ready (key estimators):\n")
+  print(sim3_paper, n = 80)
+
+  saveRDS(sim3_summary, file.path(results_dir, "sim3_combined_summary.rds"))
+  write_csv(sim3_paper, file.path(results_dir, "sim3_paper_table.csv"))
+}
+
 cat("\n=== Done ===\n")
