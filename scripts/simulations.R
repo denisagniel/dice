@@ -95,7 +95,7 @@ ModProc <- function(mod) {
   varest = covmat[2,2]
   tibble(
     estimate = coef(mod)[2],
-    variance_estimate = varest,
+    varest = varest,
     lci = estimate - 1.96 * sqrt(varest),
     uci = estimate + 1.96 * sqrt(varest)
   )
@@ -121,12 +121,16 @@ test = all_data %>%
   mutate(post = ifelse(time >= 3, 1, 0), cc = 1) %>%
   nest(-model, -Specification) %>%
   mutate(proc_data1 = map(data, ~GDiD.DataProcess(.x, id_var = "id",
+                                                  outcome_var = "Y",
+                                                  treatment_var = "A",
                                                   time_varying_vars = "Y",
                                                   time_invariant_vars = NULL,
                                                   periods_post = 1,
                                                   number_bias_estimates = 1,
                                                   number_lags = 1))) %>%
   mutate(proc_data2 = map(data, ~GDiD.DataProcess(.x, id_var = "id",
+                                                  outcome_var = "Y",
+                                                  treatment_var = "A",
                                                   time_varying_vars = "Y",
                                                   time_invariant_vars = NULL,
                                                   periods_post = 1,
@@ -155,17 +159,15 @@ Simulations <- function(dat,
   ign.res1 = proc_dat1 %>%
     map(~.x[ROWS, ]) %>%
     GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
-    OutputEstimates(variance_estimate = "SP",
-                    cluster_id = "id",
-                    bias_weights = 1) %>%
+    OutputEstimates(cluster_id = "id", bias_weights = 1) %>%
+    .$res %>%
     mutate(estimator = paste0(estimator, "-lag1"))
 
   ign.res2 = proc_dat2 %>%
     map(~.x[ROWS, ]) %>%
     GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
-    OutputEstimates(variance_estimate = "SP",
-                    cluster_id = "id",
-                    bias_weights = 1) %>%
+    OutputEstimates(cluster_id = "id", bias_weights = 1) %>%
+    .$res %>%
     mutate(estimator = paste0(estimator, "-lag2"))
 
   did.samp = dat %>%
@@ -176,8 +178,8 @@ Simulations <- function(dat,
 
   cdid.res = att(cdid.samp$Y, cdid.samp$A, select(cdid.samp, X), sl.lib = sl.libs) %>%
     .$res %>%
-    select(estimate = est, variance_estimate = se, lci = ci.ll, uci = ci.ul) %>%
-    mutate(variance_estimate = variance_estimate^2) %>%
+    select(estimate = est, varest = se, lci = ci.ll, uci = ci.ul) %>%
+    mutate(varest = varest^2) %>%
     slice(3) %>%
     mutate(estimator = "cDiD")
 
@@ -196,9 +198,10 @@ Simulations <- function(dat,
   callaway.res <- tryCatch(
     CallawaySimulation2(callaway_data, pre_periods = c(1, 2, 3), post_period = 4,
                         thresholds = c(0.5), bootstrap = FALSE) %>%
-      select(estimator, estimate, variance_estimate, lci, uci),
+      transmute(estimator, estimate,
+                varest = variance_estimate, lci, uci),
     error = function(e) tibble(estimator = character(), estimate = numeric(),
-                               variance_estimate = numeric(), lci = numeric(), uci = numeric())
+                               varest = numeric(), lci = numeric(), uci = numeric())
   )
 
   res = bind_rows(

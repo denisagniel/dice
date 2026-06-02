@@ -86,7 +86,7 @@ ModProc <- function(mod) {
   varest = covmat[2,2]
   tibble(
     estimate = coef(mod)[2],
-    variance_estimate = varest,
+    varest = varest,
     lci = estimate - 1.96 * sqrt(varest),
     uci = estimate + 1.96 * sqrt(varest)
   )
@@ -142,17 +142,15 @@ CSASimulations <- function(dat,
   ign.res1 = proc_dat1 %>%
     map(~.x[ROWS, ]) %>%
     GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
-    OutputEstimates(variance_estimate = "SP",
-                    cluster_id = "id",
-                    bias_weights = 1) %>%
+    OutputEstimates(cluster_id = "id", bias_weights = 1) %>%
+    .$res %>%
     mutate(estimator = paste0(estimator, "-lag1"))
 
   ign.res2 = proc_dat2 %>%
     map(~.x[ROWS, ]) %>%
     GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
-    OutputEstimates(variance_estimate = "SP",
-                    cluster_id = "id",
-                    bias_weights = 1) %>%
+    OutputEstimates(cluster_id = "id", bias_weights = 1) %>%
+    .$res %>%
     mutate(estimator = paste0(estimator, "-lag2"))
 
   did.samp = dat %>%
@@ -163,8 +161,8 @@ CSASimulations <- function(dat,
 
   cdid.res = att(cdid.samp$dY, cdid.samp$A, select(cdid.samp, matches("X[1-3]")), sl.lib = sl.libs) %>%
     .$res %>%
-    select(estimate = est, variance_estimate = se, lci = ci.ll, uci = ci.ul) %>%
-    mutate(variance_estimate = variance_estimate^2) %>%
+    select(estimate = est, varest = se, lci = ci.ll, uci = ci.ul) %>%
+    mutate(varest = varest^2) %>%
     slice(3) %>%
     mutate(estimator = "cDiD.x")
 
@@ -184,9 +182,10 @@ CSASimulations <- function(dat,
     CallawaySimulation1(callaway_data, pre_periods = c(1, 2, 3), post_period = 4,
                         ref_period = 3, n_groups = 10,
                         thresholds = c(0.5), bootstrap = FALSE) %>%
-      select(estimator, estimate, variance_estimate, lci, uci),
+      transmute(estimator, estimate,
+                varest = variance_estimate, lci, uci),
     error = function(e) tibble(estimator = character(), estimate = numeric(),
-                               variance_estimate = numeric(), lci = numeric(), uci = numeric())
+                               varest = numeric(), lci = numeric(), uci = numeric())
   )
 
   res = bind_rows(

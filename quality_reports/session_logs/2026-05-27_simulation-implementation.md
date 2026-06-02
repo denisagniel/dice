@@ -16,7 +16,7 @@
 - Exploring directory structure
 - Mapping code to published results
 
-**Status:** Phase 1 Day 4 - IN PROGRESS (Implementing Callaway Estimator)
+**Status:** Phase 1 COMPLETE - Callaway estimator implemented and committed (ec12ae4)
 
 **Key Finding:** gdid repository successfully cloned, but it contains **NO simulation code** for the paper's Simulation 1 (Sant'Anna) or Simulation 2 (Flexible DGP).
 
@@ -170,3 +170,25 @@ None yet.
 5. For Simulation 1: State-level groups OR unit-level groups (like Sim 2)?
 
 **Then Phase 1 (Days 4-8):** Begin coding and unit testing Callaway estimator
+
+---
+
+## Phase 1 Completion (2026-06-02)
+
+### Callaway Implementation Committed (ec12ae4)
+
+**Files created:**
+- `gdid/R/callaway.R` - Group-level Callaway with tau_mr (multiply robust)
+- `gdid/R/callaway_unit.R` - Unit-level adaptation for Sim 2
+- `gdid/R/sim_callaway_integration.R` - Pipeline wrappers for all 3 simulations
+- `gdid/R/test_callaway_group.R` - TWFE validation (ATT=2.046, true=2)
+- `gdid/R/test_callaway_unit.R` - Unit-level scenarios + threshold sensitivity
+- `gdid/R/test_sim2_integration.R` - 20-rep mini simulation
+
+**Key findings:**
+1. Group-level tau_mr works well: error 0.046 averaged across treated groups
+2. Unit-level Callaway has persistent bias (~0.3) - expected since method needs groups
+3. gDiD (DICE without ML) outperforms unit-level Callaway when stable bias holds
+4. These findings are useful for paper positioning
+
+**Next:** Bring original simulation code into active project, wire up Callaway into the full simulation pipeline

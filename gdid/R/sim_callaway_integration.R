@@ -7,8 +7,25 @@
 # For Simulation 1 (CSA, with covariates): uses group-level Callaway.Estimate
 # For Simulation 3 (TWFE, with groups): uses group-level Callaway.Estimate
 
-source("R/callaway.R")
-source("R/callaway_unit.R")
+# Source callaway files from same directory
+# When sourcing this file, ensure working directory is project root
+# or that callaway.R and callaway_unit.R are already loaded
+local({
+  # Try multiple path strategies
+  paths_to_try <- c(
+    "gdid/R/callaway.R",      # from project root
+    "R/callaway.R",           # from gdid/
+    "callaway.R"              # from gdid/R/
+  )
+  for (p in paths_to_try) {
+    if (file.exists(p)) {
+      source(p)
+      source(sub("callaway\\.R", "callaway_unit.R", p))
+      return(invisible())
+    }
+  }
+  stop("Cannot find callaway.R. Source it manually or set working directory to project root.")
+})
 
 ################################################################################
 # SIMULATION 2 INTEGRATION (unit-level)
