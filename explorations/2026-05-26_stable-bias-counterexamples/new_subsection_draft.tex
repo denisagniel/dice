@@ -1,0 +1,96 @@
+% New subsection to add after line 290 in main.tex
+% Addresses Reviewer 2's counterexamples
+
+\subsection{When does stable bias hold? Addressing concerns about Assumption \ref{stable-bias}}
+
+A natural question is: under what data-generating processes does the stable bias assumption (Assumption \ref{stable-bias}) hold? We now examine this question by considering several specific models, including counterexamples where the assumption may fail.
+
+\subsubsection{Unobserved heterogeneity and symmetric conditioning}
+
+Consider a simple one-way fixed effects model:
+\begin{align*}
+    Y_{it}(0) = \alpha_i + \epsilon_{it}
+\end{align*}
+where $\alpha_i \sim P_\alpha$ and $\epsilon_{it} \sim P_\epsilon$ with $E(\epsilon_{it}) = 0$, independent of $\alpha_i$ and $A_i$. Suppose treatment selection depends on the fixed effect: $A_i = \1\{\alpha_i \geq \nu\}$ for some threshold $\nu$.
+
+If we naively specify $\bW_{i0} = Y_{i0}$ and $\bW_{i,-1} = Y_{i,-1}$, then stable bias may fail because:
+\begin{align*}
+    E(\alpha_i | Y_{i0}, A_i = a) \neq E(\alpha_i | Y_{i,-1}, A_i = a)
+\end{align*}
+for $a \in \{0,1\}$. Conditioning on a single outcome at time $t=0$ provides different information about $\alpha_i$ than conditioning on a single outcome at time $t=-1$.
+
+However, this failure arises from \emph{asymmetric} conditioning across time periods. The solution is to specify $\bW_{i0}$ and $\bW_{i,-1}$ \emph{symmetrically} -- that is, to include the same number and functional form of lagged outcomes in each, just shifted by one time period. For example:
+\begin{align*}
+    \bW_{i0} &= \{Y_{i0}, Y_{i,-1}, \ldots, Y_{i,-k}, \bX_i\} \\
+    \bW_{i,-1} &= \{Y_{i,-1}, Y_{i,-2}, \ldots, Y_{i,-k-1}, \bX_i\}
+\end{align*}
+Both conditioning sets include $k+1$ lagged outcomes (plus time-invariant covariates $\bX_i$), providing equally precise information about the unobserved effect $\alpha_i$. As $k$ increases, both
+\begin{align*}
+    E(\alpha_i | \bW_{i0}, A_i = a) \quad \text{and} \quad E(\alpha_i | \bW_{i,-1}, A_i = a)
+\end{align*}
+converge to $\alpha_i$, so the biases converge:
+\begin{align*}
+    \lim_{k \to \infty} \left|E[\alpha_i | \bW_{i0}, A_i = 1] - E[\alpha_i | \bW_{i0}, A_i = 0] - \{E[\alpha_i | \bW_{i,-1}, A_i = 1] - E[\alpha_i | \bW_{i,-1}, A_i = 0]\}\right| = 0.
+\end{align*}
+
+This example illustrates an important practical point: \textbf{stable bias requires symmetric conditioning structure across time periods}. If $\bW_{i0}$ includes $Y_{i0}$ and two lags, then $\bW_{i,-1}$ should include $Y_{i,-1}$ and two lags at corresponding time points. This is a feature of the DICE framework: it makes explicit the requirement that conditioning sets must be consistently specified across time.
+
+\subsubsection{Dynamic selection: a challenging case for all methods}
+
+Consider a more difficult scenario where treatment selection is based purely on the most recent pre-treatment outcome. Suppose:
+\begin{align*}
+    Y_{it}(0) = \rho Y_{i,t-1}(0) + \epsilon_{it}, \quad \epsilon_{it} \sim N(0, 1)
+\end{align*}
+and $A_i = \1\{Y_{i0} \geq 0\}$. In this case, we have:
+\begin{align*}
+    E[Y_{i0} | Y_{i,-1}, A_i = 1] &= \rho Y_{i,-1} + E[\epsilon_{i0} | \rho Y_{i,-1} + \epsilon_{i0} \geq 0] \\
+    &= \rho Y_{i,-1} + E[\epsilon_{i0} | \epsilon_{i0} \geq -\rho Y_{i,-1}] > \rho Y_{i,-1}
+\end{align*}
+because the truncation introduces a strictly positive term. This differs from $E[Y_{i1}(0) | Y_{i0}, A_i = 1] = \rho Y_{i0}$ (where conditioning on $Y_{i0}$ is sufficient), so stable bias fails.
+
+However, this is a fundamentally difficult identification problem, \emph{not} a weakness specific to DICE. Standard difference-in-differences methods \emph{also fail} in this setting. To see this, note that the parallel trends assumption requires:
+\begin{align*}
+    E[Y_{i1}(0) - Y_{i0}(0) | A_i = 1] = E[Y_{i1} - Y_{i0} | A_i = 0].
+\end{align*}
+But under selection $A_i = \1\{Y_{i0} \geq 0\}$ and $\rho < 1$:
+\begin{align*}
+    E[Y_{i1}(0) - Y_{i0}(0) | A_i = 1] &= E[(\rho - 1)Y_{i0} | Y_{i0} \geq 0] = (\rho - 1)E[Y_{i0} | Y_{i0} \geq 0] > 0 \\
+    E[Y_{i1} - Y_{i0} | A_i = 0] &= E[(\rho - 1)Y_{i0} | Y_{i0} < 0] = (\rho - 1)E[Y_{i0} | Y_{i0} < 0] < 0
+\end{align*}
+These are not equal, so parallel trends fails. Similarly, conditional ignorability $Y_{i1}(0) \indep A_i | \bW_{i0}$ cannot hold if $\bW_{i0}$ does not include $Y_{i0}$ (and if it does, we recover the DICE approach).
+
+The key insight is that when treatment selection occurs based on information ($Y_{i0}$) revealed \emph{after} all earlier pre-treatment periods, identification becomes difficult for \emph{all} standard methods. This is not a limitation unique to stable bias. In practice, such extreme dynamic selection scenarios are rare: treatment decisions typically depend on longer outcome histories, baseline covariates, and trends rather than the single most recent outcome level.
+
+\subsubsection{Positive cases: when stable bias holds}
+
+We have already shown (Section \ref{identification-section}) that the two-way fixed effects model $Y_{it}(0) = \alpha_i + \lambda_t + \epsilon_{it}$ satisfies stable bias. Beyond this canonical case, stable bias holds in several other practically relevant scenarios:
+
+\textbf{1. Time-varying confounding with stable structure:} Suppose:
+\begin{align*}
+    Y_{it}(0) = f(Z_{it}) + \epsilon_{it}
+\end{align*}
+where $Z_{it}$ is a time-varying confounder and treatment selection depends on $Z_{i0}$. If $\bW_{it} = \{Z_{it}, Z_{i,t-1}, \ldots\}$ includes enough history to identify the confounding structure, and if $f(\cdot)$ is stable over time, then stable bias holds.
+
+\textbf{2. Trend-based selection:} In many applications, treatment is allocated based on \emph{trends} rather than levels. For example, if:
+\begin{align*}
+    A_i = \1\{\Delta Y_i \geq c\} \quad \text{where} \quad \Delta Y_i = Y_{i0} - Y_{i,-1}
+\end{align*}
+then conditioning on $\bW_{i0} = \{Y_{i0}, Y_{i,-1}\}$ and $\bW_{i,-1} = \{Y_{i,-1}, Y_{i,-2}\}$ can support stable bias because the selection mechanism operates similarly on trends in both periods.
+
+\textbf{3. Weakly dynamic models:} When outcomes depend on lagged outcomes but the dependence is weak relative to other factors (e.g., $Y_{it}(0) = \rho Y_{i,t-1}(0) + g(\bX_i) + \alpha_i + \epsilon_{it}$ with small $\rho$), stable bias is more plausible than strong parallel trends restrictions.
+
+\subsubsection{Practical implications}
+
+Our analysis suggests several practical recommendations:
+
+\begin{enumerate}
+    \item \textbf{Specify conditioning sets symmetrically:} Ensure $\bW_{i0}$ and $\bW_{i,-1}$ have parallel structure (same number of lags, same functional forms).
+
+    \item \textbf{Include sufficient history:} When unobserved heterogeneity may be important, include multiple lagged outcomes to better control for individual effects.
+
+    \item \textbf{Assess sensitivity:} Vary the specification of $\bW_{it}$ (e.g., different numbers of lags) and examine whether estimates are stable.
+
+    \item \textbf{Examine pre-period data:} Test whether the pre-period difference $E(Y_{i0} | A_i = 1) - E\{E(Y_{i0} | \bW_{i,-1}, A_i = 0) | A_i = 1\}$ behaves as expected under stable bias.
+\end{enumerate}
+
+Importantly, while stable bias may not hold in all data-generating processes, neither do the alternative assumptions (parallel trends or ignorability) in these cases. The advantage of the DICE framework is that it makes explicit what is required for identification and provides guidance on how to specify conditioning sets appropriately. We demonstrate in Section \ref{sims} that even when stable bias is not perfectly satisfied, DICE often performs reasonably well compared to methods that rely on stronger assumptions.
