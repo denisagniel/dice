@@ -28,7 +28,7 @@
 # Usage: cd /path/to/dice && sbatch scripts/slurm_sim2.sh
 
 # === CLUSTER CONFIG (edit for your environment) ===
-module load R/4.3.0  # adjust: e.g., module load r/4.4.0
+module load gcc/14.2.0 R/4.4.2
 
 # Change to project root (SLURM_SUBMIT_DIR is where sbatch was called)
 cd "${SLURM_SUBMIT_DIR}"
