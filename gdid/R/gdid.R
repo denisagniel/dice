@@ -1,6 +1,5 @@
 library(tidyverse)
 library(assertthat)
-library(tidyverse)
 library(SuperLearner)
 
 ################################################################################
@@ -483,7 +482,7 @@ EIFVarianceEstimate <- function(eif_data,
     id = eif_data[[1]]$id
 
     variance_estimate = map(eif_data, ~select(.x, eif.att)) %>%
-      invoke(cbind, .) %>%
+      bind_cols() %>%
       set_names(sprintf("V%s", 1:ncol(.))) %>%
       cbind(tibble(cluster_id = cluster_id, id = id)) %>%
       rowwise() %>%
@@ -643,13 +642,13 @@ StaggeredAdoptionEffects <- function(data,
         map(fin_list, ~.x$res) %>%
           map2(1:length(fin_list),
                ~mutate(.x, periods_post = as.character(.y))) %>%
-          invoke(rbind, .)
+          bind_rows()
       ) %>%
       mutate(cohort = cohort_ids[i], cohort_weight = cohort_weights[i])
   }
 
   res = res %>%
-    invoke(rbind, .) %>%
+    bind_rows() %>%
     select(-weights)
 
   if (length(procdat) > 1) {

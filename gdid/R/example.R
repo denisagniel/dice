@@ -230,7 +230,7 @@ sim_res <- readRDS("R/unit-tests/all-sims.rds")
 
 AnalyzeSims <- function(sim_res_list) {
   map(sim_res_list, ~.x$test1) %>%
-    invoke(rbind, .) %>%
+    bind_rows() %>%
     group_by(estimator, periods_post, cohort) %>%
     mutate(truth = case_when(
       grepl("Bias", estimator) ~ -1,

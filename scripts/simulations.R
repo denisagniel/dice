@@ -115,7 +115,7 @@ all_data = map2(list(data_list0, data_list1, data_list2, data_list3,
        "Changing effects: linear effect growth",
        "Changing effects: random changes"),
      ~mutate(.x, Specification = .y)) %>%
-  invoke(rbind, .)
+  bind_rows()
 
 test = all_data %>%
   mutate(post = ifelse(time >= 3, 1, 0), cc = 1) %>%

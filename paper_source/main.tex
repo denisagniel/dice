@@ -11,7 +11,6 @@
 \usepackage{psfrag, amsmath, amsfonts, epsfig, fancybox, setspace, soul, amsthm, longtable, threeparttable, threeparttablex, makecell, xcolor, pdflscape, tabu, booktabs}
 \usepackage[normalem]{ulem}
 
-\usepackage[utf8]{inputenc}
 \setlength{\topmargin}{-.25in}
 \setlength{\oddsidemargin}{-0.4in}
 \setlength{\textwidth}{7.2in}
@@ -22,8 +21,8 @@
 \def\varhat{\widehat{\var}}
 \def\pibar{\bar{\pi}}
 \newcommand{\indep}{\perp \!\!\! \perp}
-\newcommand{\maria}[1]{\textcolor{blue}{#1}}
-\newcommand{\mr}[1]{\textcolor{green}{#1}}
+% \newcommand{\maria}[1]{\textcolor{blue}{#1}}
+% \newcommand{\mr}[1]{\textcolor{green}{#1}}
 \def\taubar{\bar{\tau}}
 
 \def\sg{^{\text{DICE}}}
@@ -71,7 +70,7 @@
 
 Researchers often use longitudinal or panel data to assess causal questions in public policy, economics, health services research, medicine, and other fields. These studies typically include units (e.g., employees, municipalities, patients) observed over time (e.g., months, quarters, years), where some of the units are exposed to an intervention or a treatment during the course of the study. For example, employees may participate in a training program, municipalities may enact a policy change, or patients may initiate a new treatment. 
 
-To identify and estimate an average treatment effect with observational, non-experimental data, two main approaches exist. The first invokes an \textit{ignorability} assumption: that the treatment was effectively randomized within units sharing pre-treatment outcome and covariate values. This is also often known as \textit{lagged-dependent-variable adjustment}\cite{ding2019bracketing. The ignorability assumption allows for non-random treatment in that treatment can be related to all observed pre-treatment variables. The ignorability assumption often underpins various standard estimation approaches that effectively control for observed variables in estimation of a treatment effect, such as regression, propensity score weighting/matching, or synthetic controls. While this assumption allows for treated and untreated units to systematically differ, these differences are assumed only to occur among observed variables. In other words, we assume the researcher observes all confounding variables. 
+To identify and estimate an average treatment effect with observational, non-experimental data, two main approaches exist. The first invokes an \textit{ignorability} assumption: that the treatment was effectively randomized within units sharing pre-treatment outcome and covariate values. This is also often known as \textit{lagged-dependent-variable adjustment} \cite{ding2019bracketing}. The ignorability assumption allows for non-random treatment in that treatment can be related to all observed pre-treatment variables. The ignorability assumption often underpins various standard estimation approaches that effectively control for observed variables in estimation of a treatment effect, such as regression, propensity score weighting/matching, or synthetic controls. While this assumption allows for treated and untreated units to systematically differ, these differences are assumed only to occur among observed variables. In other words, we assume the researcher observes all confounding variables. 
 
 The other main approach is a difference-in-differences (DiD) or event study design. Instead of relying on an ignorability assumption, DiD designs allow for some unobserved confounding between treated and untreated units. Specifically, DiD designs invoke a parallel trends assumption that allows for average outcomes between treated and untreated units to have different levels, as long as they would have the same changes over time absent treatment. When observed variables are thought to influence the evolution of outcomes, DiD designs hinge on a conditional parallel trends assumption. The conditional parallel trends assumption states that, within subgroups defined by levels of the observed variables, the average outcome of the treated units would have evolved in parallel to the average outcome of the untreated units had the treated units not received treatment. While the strain of literature related to estimation of treatment effects under an ignorability assumption has increasingly developed and adopted sophisticated machine learning techniques to account for high-dimensional control variables and non-linear functional forms, the DiD literature has largely relied on time-invariant controls and using generalized linear models for estimation. 
 
@@ -766,7 +765,7 @@ We consider several parameterizations of $(\beta_t, \gamma_t, f, g, \alpha)$. Fi
     \item Linear effect growth: $\gamma_t - \gamma_{t-1} = c > 0$
     \item Random effect changes: $\gamma_t - \gamma_{t-1} = c_t \neq 0$
 \end{enumerate}
-We have the same set of possible specifications for $\beta_t$, except that we do not consider $\beta_t = 0$. Additionally, we consider linear and additive specifications (a third nonlinear specification is given in Appendix \ref{app:sim-2}). Linear corresponds to $f, g$ being the identity function, and additive corresponds to $f(x) = \text{sign}(x)\exp(\lvert \sin(x) \rvert)(\lvert x\rvert > 1) + (0.9x + x^3)(\lvert x\rvert <= 1)$ and $g(x) = (x - x^2)(\lvert x\rvert <= 1.5) + 2\text{sign}(x)\log(\lvert x\rvert)(\lvert x\rvert > 1.5)$ and $g(x) = (x - x^2)(\lvert x\rvert <= 1.5) + 2\text{sign}(x)\log(\lvert x\rvert)(\lvert x\rvert > 1.5)$. 
+We have the same set of possible specifications for $\beta_t$, except that we do not consider $\beta_t = 0$. Additionally, we consider linear and additive specifications (a third nonlinear specification is given in Appendix \ref{app:sim-2}). Linear corresponds to $f, g$ being the identity function, and additive corresponds to $f(x) = \text{sign}(x)\exp(\lvert \sin(x) \rvert)(\lvert x\rvert > 1) + (0.9x + x^3)(\lvert x\rvert <= 1)$ and $g(x) = (x - x^2)(\lvert x\rvert <= 1.5) + 2\text{sign}(x)\log(\lvert x\rvert)(\lvert x\rvert > 1.5)$. 
 %and nonlinear corresponds to $f, g$ being nonlinear functions and $\xi = 0.5, \alpha = 0.5$. The nonlinear $f$ is $f(x) = \text{sign}(x)\exp(\lvert \sin(x) \rvert)(\lvert x\rvert > 1) + (0.9x + x^3)(\lvert x\rvert <= 1)$, and $g$ is $(x - x^2)(\lvert x\rvert <= 1.5) + 2\text{sign}(x)\log(\lvert x\rvert)(\lvert x\rvert > 1.5)$. 
 
 \begin{remark}

@@ -18,3 +18,7 @@
 # Build directories
 *.dvi
 *.ps
+
+# Project-specific ignores
+nonparametric_diff_in_diff.zip
+paper_source/JASA_template_2021/

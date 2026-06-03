@@ -129,7 +129,7 @@ test_that("GDID.DataProcess returns correct lags for first post period",
                                   number_lags = 2,
                                   periods_post = 1) %>%
             map(~select(.x, id, outcome_lag1, outcome_lag2)) %>%
-            invoke(rbind, .) %>%
+            bind_rows() %>%
             arrange(id)
            expect_equal(pd3$outcome_lag1, c(2, 1, 7, 6))
            expect_equal(pd3$outcome_lag2, c(1, 0, 6, 5))})
@@ -144,7 +144,7 @@ test_that("GDID.DataProcess returns correct lags for second post period",
                                   number_lags = 1,
                                   periods_post = 2) %>%
             map(~select(.x, id, outcome_lag2)) %>%
-            invoke(rbind, .) %>%
+            bind_rows() %>%
             arrange(id)
           expect_equal(pd3b$outcome_lag2, c(2, 0, 7, 5))})
 
