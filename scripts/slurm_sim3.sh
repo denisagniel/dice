@@ -42,4 +42,4 @@ mkdir -p scripts/logs scripts/results
 
 export DICE_SEED_OFFSET=$(( ($CHUNK - 1) * 200 ))
 
-Rscript scripts/run_sim3_twfe.R $N_REPS $SAMPLE_SIZE $SL_MODE $SIGMA_ALPHA
+R CMD BATCH --no-save --no-restore "--args $N_REPS $SAMPLE_SIZE $SL_MODE $SIGMA_ALPHA" scripts/run_sim3_twfe.R scripts/logs/sim3_${SLURM_ARRAY_TASK_ID}.Rout

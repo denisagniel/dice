@@ -28,4 +28,4 @@ export DICE_SEED_OFFSET=$(( ($SLURM_ARRAY_TASK_ID - 1) * 100 ))
 
 mkdir -p scripts/logs scripts/results
 
-Rscript scripts/run_sim1_csa.R $N_REPS $SAMPLE_SIZE
+R CMD BATCH --no-save --no-restore "--args $N_REPS $SAMPLE_SIZE" scripts/run_sim1_csa.R scripts/logs/sim1_${SLURM_ARRAY_TASK_ID}.Rout
