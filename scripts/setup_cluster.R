@@ -51,7 +51,7 @@ tryCatch({
 
   # Test SuperLearner works
   x <- data.frame(x1 = rnorm(50))
-  y <- rnorm(50)
+  y <- 2 * x$x1 + rnorm(50)
   sl <- SuperLearner(y, x, SL.library = "SL.glm", family = gaussian())
   cat("  SuperLearner runs OK\n")
 
