@@ -1,12 +1,12 @@
 #!/bin/bash
 #SBATCH --job-name=dice_sim3
-#SBATCH --output=scripts/logs/sim3_%a.out
-#SBATCH --error=scripts/logs/sim3_%a.err
+#SBATCH -o scripts/logs/sim3_%A_%a.out
+#SBATCH -e scripts/logs/sim3_%A_%a.err
 #SBATCH --array=1-36
-#SBATCH --time=02:00:00
+#SBATCH -t 0-02:00
 #SBATCH --mem=4G
-#SBATCH --cpus-per-task=1
-#SBATCH --partition=standard
+#SBATCH -c 1
+#SBATCH -p short
 
 # Run Simulation 3 (TWFE with groups)
 #

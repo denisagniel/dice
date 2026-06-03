@@ -1,12 +1,12 @@
 #!/bin/bash
 #SBATCH --job-name=dice_sim1
-#SBATCH --output=scripts/logs/sim1_%a.out
-#SBATCH --error=scripts/logs/sim1_%a.err
+#SBATCH -o scripts/logs/sim1_%A_%a.out
+#SBATCH -e scripts/logs/sim1_%A_%a.err
 #SBATCH --array=1-18
-#SBATCH --time=02:00:00
+#SBATCH -t 0-02:00
 #SBATCH --mem=8G
-#SBATCH --cpus-per-task=1
-#SBATCH --partition=standard
+#SBATCH -c 1
+#SBATCH -p short
 
 # Run Simulation 1 (CSA) - 18 chunks of 28 reps each ≈ 1.5 hours/job
 # Sim 1 is slower than Sim 2 due to covariate-based ML (X1-X3)
