@@ -10,10 +10,6 @@ att <- function(y, a, x, nsplits=2,
                          "SL.ranger")){
 
   require("SuperLearner")
-  require("earth")
-  require("gam")
-  require("ranger")
-  require("rpart")
 
   n <- dim(x)[1]
   pb <- txtProgressBar(min=0, max=2*nsplits, style=3)
