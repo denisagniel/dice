@@ -162,6 +162,11 @@ CallawaySimulation1 <- function(long_data,
                                 bootstrap = FALSE,
                                 B = 200) {
 
+  # Ensure cluster_id column exists (required by Callaway.Estimate)
+  if (!"cluster_id" %in% names(long_data)) {
+    long_data <- long_data %>% mutate(cluster_id = id)
+  }
+
   # Create groups from pre-treatment outcomes
   grouped_data <- CreateGroupsForCallaway(
     long_data,

@@ -3,7 +3,7 @@
 #SBATCH -o scripts/logs/sim2_%A_%a.out
 #SBATCH -e scripts/logs/sim2_%A_%a.err
 #SBATCH --array=1-90
-#SBATCH -t 0-02:00
+#SBATCH -t 0-04:00
 #SBATCH --mem=4G
 #SBATCH -c 1
 #SBATCH -p short
@@ -14,15 +14,12 @@
 #   "full" (SL.glm + ranger + gam): ~54s/rep → 100 reps = ~1.5 hr per model
 #   "fast" (SL.glm only):           ~5s/rep  → 100 reps = ~8 min per model
 #
-# Empirical timing (MacBook, n=1000, 1 scenario, all 3 models):
-#   "full" (glm+ranger+gam): ~2.7 min/rep (54s/model)
-#   "fast" (glm only):       ~1.6 min/rep (31s/model)
+# Empirical timing (O2 cluster, n=1000, 1 scenario, all 3 models):
+#   "fast" (glm only): ~107s/rep including cDiD+Callaway overhead
+#   57 reps x 107s = ~6100s = ~1.7 hr/job
 #
-# For 1.5-hour target:
-#   full mode: 33 reps/chunk  → 10 scenarios x 9 chunks = 90 jobs
-#   fast mode: 57 reps/chunk  → 10 scenarios x 9 chunks = 90 jobs
-#
-# Total reps per scenario: 33 x 9 = 297 (full) or 57 x 9 = 513 (fast)
+# With 4-hour time limit: 57 reps/chunk is safe
+# Total reps per scenario: 57 x 9 = 513
 # 500 reps in fast mode is recommended for initial results
 #
 # Usage: cd /path/to/dice && sbatch scripts/slurm_sim2.sh

@@ -50,9 +50,13 @@ if (length(sim1_files) > 0) {
   cat("\n\n=== Simulation 1 (CSA) Results ===\n")
   sim1_all <- map(sim1_files, readRDS) %>% bind_rows()
 
+  # Group by zeta if available (new format), otherwise just model/estimator
+  group_vars <- c("model", "estimator")
+  if ("zeta" %in% names(sim1_all)) group_vars <- c("zeta", group_vars)
+
   sim1_summary <- sim1_all %>%
     filter(!grepl("Bias|ERROR", estimator)) %>%
-    group_by(model, estimator) %>%
+    group_by(across(all_of(group_vars))) %>%
     summarize(
       bias = mean(estimate, na.rm = TRUE),
       rmse = sqrt(mean(estimate^2, na.rm = TRUE)),
@@ -63,7 +67,7 @@ if (length(sim1_files) > 0) {
     )
 
   cat("\nFull summary:\n")
-  print(sim1_summary)
+  print(sim1_summary, n = 80)
 
   saveRDS(sim1_summary, file.path(results_dir, "sim1_combined_summary.rds"))
   write_csv(sim1_summary, file.path(results_dir, "sim1_paper_table.csv"))
