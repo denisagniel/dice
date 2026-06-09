@@ -113,13 +113,11 @@ CoverageCheck <- function(finite_sample = TRUE,
 
   res = GenerateEIFs(datasets, sl_lib = sl_lib)
 
-  res.sp = OutputEstimates(res, variance_estimate = "SP",
-                  cluster_id = "cluster_id",
+  res.sp = OutputEstimates(res,
                   bias_weights = rep(1 / number_bias_estimates, number_bias_estimates)) %>%
     mutate(cis = "SP")
 
-  res.fs = OutputEstimates(res, variance_estimate = "FS",
-                           cluster_id = "cluster_id",
+  res.fs = OutputEstimates(res,
                            bias_weights = rep(1 / number_bias_estimates, number_bias_estimates)) %>%
     mutate(cis = "FS")
 

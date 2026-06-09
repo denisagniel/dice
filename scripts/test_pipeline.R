@@ -79,7 +79,7 @@ if (!is.null(proc_data)) {
     cat("=== OutputEstimates ===\n")
     estimates <- tryCatch({
       est <- OutputEstimates(eif_result,
-                             cluster_id = "id", bias_weights = 1)
+                             bias_weights = 1)
       cat("  Success!\n")
       print(est$res %>% select(estimator, estimate, lci, uci))
       cat("\n")

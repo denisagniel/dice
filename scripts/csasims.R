@@ -142,14 +142,14 @@ CSASimulations <- function(dat,
   ign.res1 = proc_dat1 %>%
     map(~.x[ROWS, ]) %>%
     GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
-    OutputEstimates(cluster_id = "id", bias_weights = 1) %>%
+    OutputEstimates(bias_weights = 1) %>%
     .$res %>%
     mutate(estimator = paste0(estimator, "-lag1"))
 
   ign.res2 = proc_dat2 %>%
     map(~.x[ROWS, ]) %>%
     GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
-    OutputEstimates(cluster_id = "id", bias_weights = 1) %>%
+    OutputEstimates(bias_weights = 1) %>%
     .$res %>%
     mutate(estimator = paste0(estimator, "-lag2"))
 

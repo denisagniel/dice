@@ -174,7 +174,7 @@ RunOneReplication <- function(pop_data, model_name, sample_size, sl.libs) {
   ign.res1 <- tryCatch({
     proc_data1 %>% map(~.x[ROWS, ]) %>%
       GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
-      OutputEstimates(cluster_id = "id", bias_weights = 1) %>%
+      OutputEstimates(bias_weights = 1) %>%
       .$res %>% mutate(estimator = paste0(estimator, "-lag1"))
   }, error = function(e) tibble(estimator = "ERROR-lag1", estimate = NA_real_,
                                  varest = NA_real_, lci = NA_real_, uci = NA_real_))
@@ -182,7 +182,7 @@ RunOneReplication <- function(pop_data, model_name, sample_size, sl.libs) {
   ign.res2 <- tryCatch({
     proc_data2 %>% map(~.x[ROWS, ]) %>%
       GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
-      OutputEstimates(cluster_id = "id", bias_weights = 1) %>%
+      OutputEstimates(bias_weights = 1) %>%
       .$res %>% mutate(estimator = paste0(estimator, "-lag2"))
   }, error = function(e) tibble(estimator = "ERROR-lag2", estimate = NA_real_,
                                  varest = NA_real_, lci = NA_real_, uci = NA_real_))

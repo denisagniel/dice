@@ -52,7 +52,7 @@ GDiD.DataProcess <- function(data,
 
   missing_counts = apply(data, 2, function(x) sum(is.na(x)))
 
-  agrp = sort(as.numeric(unique(tapply(data$A, data$id, mean))))
+  agrp = sort(as.numeric(unique(tapply(data[[treatment_var]], data[[id_var]], mean))))
 
   assert_that("time" %in% names(data), msg = "Variable called 'time' must be
               included in data")
@@ -163,10 +163,13 @@ GDiD.DataProcess <- function(data,
 #'
 #' @return dataframes with EIFs for the ATT and vectors to obtain
 #' variance estimates for both finite-sample and super-population inferences
-ConstructEIF.ATT <- function(data) {
+ConstructEIF.ATT <- function(data, trim = 0.01) {
 
   # EIF estimates for calculating the mean
   p = mean(data$A)
+
+  # Trim propensity scores to avoid numerical instability
+  data$pi <- pmax(trim, pmin(1 - trim, data$pi))
 
   data$eif.y1 = with(data, A * Y) / p
 
@@ -202,6 +205,13 @@ EstimateNuisanceFunctions <- function(outcome_tx_dat,
   ### Data Cleaning
   #######################
 
+  ### Validate SL libraries
+  for (lib in sl_lib) {
+    if (!exists(lib, mode = "function")) {
+      stop(sprintf("SuperLearner library '%s' not found. Is the package loaded?", lib))
+    }
+  }
+
   ### Sort data
   X_dat = arrange(X_dat, cluster_id, id)
   outcome_tx_dat = arrange(outcome_tx_dat, cluster_id, id)
@@ -209,10 +219,17 @@ EstimateNuisanceFunctions <- function(outcome_tx_dat,
   number_per_cluster = as.numeric(table(X_dat$cluster_id))
 
   ### Create folds
+  old_seed <- if (exists(".Random.seed", envir = .GlobalEnv)) .Random.seed else NULL
   set.seed(folds_seed)
   folds_agg <- sample(outer_folds, length(clusters), replace = TRUE)
   folds <- unlist(map2(folds_agg, number_per_cluster, ~rep(.x, .y)))
-  set.seed(NULL)
+  if (!is.null(old_seed)) { assign(".Random.seed", old_seed, envir = .GlobalEnv) } else { rm(".Random.seed", envir = .GlobalEnv) }
+
+  # Guarantee each fold has at least one cluster
+  if (length(unique(folds_agg)) < outer_folds) {
+    folds_agg <- rep(1:outer_folds, length.out = length(clusters))
+    folds <- unlist(map2(folds_agg, number_per_cluster, ~rep(.x, .y)))
+  }
 
   ### Turn covariate data into model matrix
   X_dat <- X_dat %>%
@@ -243,6 +260,7 @@ EstimateNuisanceFunctions <- function(outcome_tx_dat,
     TRAIN_ROWS <- !TEST_ROWS
 
     if (outer_folds == 1) {
+      message("Note: outer_folds=1 uses in-sample predictions (no cross-fitting debiasing)")
       TRAIN_ROWS <- TEST_ROWS
     }
 
@@ -334,7 +352,7 @@ EstimateNuisanceFunctions <- function(outcome_tx_dat,
 #' effect on the treated
 
 GenerateEIFs <- function(data_list, sl_lib = c("SL.glm", "SL.ranger"), outer_folds = 2, sl_folds = 2,
-                         folds_seed = NULL) {
+                         folds_seed = NULL, trim = 0.01) {
 
   if (is.null(folds_seed)) {
     folds_seed = runif(1, 1, 2e6) # necessary to keep the folds constant for each time period
@@ -348,22 +366,14 @@ GenerateEIFs <- function(data_list, sl_lib = c("SL.glm", "SL.ranger"), outer_fol
 
   res  = map2(Ydat, Xdat,
               ~EstimateNuisanceFunctions(.x, .y, outer_folds, sl_lib, sl_folds, folds_seed) %>%
-                ConstructEIF.ATT())
+                ConstructEIF.ATT(trim = trim))
   res
 }
 
 #' Return a dataframe of treatment effect estimates using the output of ConstructEIF.ATT
 #'
-#' @param eif_data dataframe produced by ConstructEIF.ATT
-#'
-#' @param variance_estimate which type of variance estimator to use. SP indicates that the variance
-#' estimate is with respect to a superpopulation parameter while FS is a conservative estimate for
-#' the finite-sample variance with respect only to the randomization of treatment assignment. Note that
-#' the SP variance estimate is valid for the finite sample estimand, but may be unnecessarily conservative.
-#' The FS variance estimate is also in general conservative.
-#'
-#' @param cluster_id a vector of cluster identifiers; will affect variance calculation but not the
-#' point estimate calculation
+#' @param eif_data list of dataframes produced by GenerateEIFs (first element is post-treatment,
+#' remaining are pre-treatment bias estimates)
 #'
 #' @param bias_weights a vector of weights for how to average the pre-treatment bias estimates. if
 #' NULL then the weights are set to be equal
@@ -375,7 +385,6 @@ GenerateEIFs <- function(data_list, sl_lib = c("SL.glm", "SL.ranger"), outer_fol
 #' with corresponding variance estimates and confidence intervals
 
 OutputEstimates <- function(eif_data,
-                            cluster_id = NULL,
                             bias_weights = NULL,
                             alpha = 0.05) {
 
@@ -383,11 +392,6 @@ OutputEstimates <- function(eif_data,
     assert_that(length(bias_weights) == (length(eif_data) - 1),
                 msg = "Bias weights must have same number of
                 elements as pre-treatment bias estimates")
-  }
-
-  # If no cluster ID given, assign each unit to it's own cluster
-  if (is.null(cluster_id)) {
-    cluster_id = 1:nrow(eif_data[[1]])
   }
 
   # If no bias weights are given, set to equal
@@ -445,7 +449,6 @@ OutputEstimates <- function(eif_data,
   res = tibble(
     estimator = c("gIgn", "Ign", "Bias", sprintf("Bias-t%s", 1:length(dat0))),
     estimate  = c(final_estimate, base_estimate, bias_estimate, unlist(bias_estimates)),
-    weights   = c(1, 1/2, 1/2, 0.5 * bias_weights),
     varest = c(final_var, base_var, bias_var, bias_vars),
     lci = estimate - threshold * sqrt(varest),
     uci = estimate + threshold * sqrt(varest)
@@ -475,19 +478,20 @@ EIFVarianceEstimate <- function(eif_data,
 
   if (!is.data.frame(eif_data)) {
 
-    col_match = if_else(bias_estimate, "V[1-9][0-9]?", "V[2-9][0-9]?")
+    col_match = if_else(bias_estimate, "^V[0-9]+$", "^V([2-9]|[1-9][0-9]+)$")
 
     cluster_id = eif_data[[1]]$cluster_id
 
     id = eif_data[[1]]$id
 
-    variance_estimate = map(eif_data, ~select(.x, eif.att)) %>%
+    eif_mat = map(eif_data, ~select(.x, eif.att)) %>%
       bind_cols() %>%
-      set_names(sprintf("V%s", 1:ncol(.))) %>%
+      set_names(sprintf("V%s", 1:ncol(.)))
+
+    bias_col_idx <- grep(col_match, names(eif_mat))
+    variance_estimate <- eif_mat %>%
       cbind(tibble(cluster_id = cluster_id, id = id)) %>%
-      rowwise() %>%
-      mutate(eif.b = sum(c_across(matches(col_match)) * bias_weights)) %>%
-      ungroup()
+      mutate(eif.b = as.numeric(as.matrix(eif_mat[, bias_col_idx]) %*% bias_weights))
 
     sample_size = length(id)
 
@@ -627,8 +631,7 @@ StaggeredAdoptionEffects <- function(data,
 
     fin_list = map(res_list[[i]],
                    ~OutputEstimates(.x,
-                                    alpha = alpha,
-                                    cluster_id = "cluster_id"))
+                                    alpha = alpha))
 
     cohort_res = CohortAverageByTime(fin_list,
                                      alpha = alpha,
@@ -725,7 +728,7 @@ GDiD.StaggeredDataProcess <- function(data,
 
   missing_counts = apply(data, 2, function(x) sum(is.na(x)))
 
-  agrp = sort(as.numeric(unique(tapply(data$A, data$id, mean))))
+  agrp = sort(as.numeric(unique(tapply(data[[treatment_var]], data[[id_var]], mean))))
 
   assert_that("time" %in% names(data), msg = "Variable called 'time' must be
               included in data")
@@ -880,20 +883,23 @@ GenerateCohortIndicator <- function(data,
                                     cluster_var,
                                     treatment_var) {
 
-  cohort_xwalk = data %>%
-    group_by(time) %>%
-    reframe(first_post = ifelse(sum(post) > 0, 1, 0)) %>%
-    mutate(cohort = cumsum(ifelse(first_post >= 1, 1, 0)))
+  # Find each unit's first treatment time
+  unit_cohorts <- data %>%
+    filter(!!sym(treatment_var) == 1 & post == 1) %>%
+    group_by(!!sym(cluster_var)) %>%
+    summarize(first_treat_time = min(time), .groups = "drop")
 
-  res = data %>%
-    group_by(!!sym(cluster_var)) %>%
-    mutate(first_post = ifelse(cumsum(post) == 1, 1, 0)) %>%
-    left_join(cohort_xwalk, by = c("time", "first_post")) %>%
-    replace_na(list(cohort = 0)) %>%
-    select(-first_post) %>%
-    group_by(!!sym(cluster_var)) %>%
-    mutate(cohort = ifelse(sum(!!sym(treatment_var)) > 0, max(cohort), 0)) %>%
-    ungroup() %>%
+  # Map treatment times to cohort numbers
+
+  cohort_times <- sort(unique(unit_cohorts$first_treat_time))
+  cohort_map <- tibble(first_treat_time = cohort_times, cohort = seq_along(cohort_times))
+
+  unit_cohorts <- unit_cohorts %>% left_join(cohort_map, by = "first_treat_time")
+
+  # Join back and assign cohort 0 to never-treated
+  res <- data %>%
+    left_join(unit_cohorts %>% select(!!sym(cluster_var), cohort), by = cluster_var) %>%
+    replace_na(list(cohort = 0L)) %>%
     mutate(post = ifelse(!!sym(treatment_var) == 0, 0, post))
 
   res
@@ -960,10 +966,10 @@ CohortTimeVariance <- function(eif_data,
 
   final_data = map2(eif_data, time_weights,
                     ~mutate(.x, eif_final = !!sym(eif_col) * .y)) %>%
-    reduce(left_join, by = c("id", "cluster_id")) %>%
-    rowwise() %>%
-    mutate(eif_final = sum(across(starts_with("eif_final")), na.rm = T)) %>%
-    ungroup()
+    reduce(left_join, by = c("id", "cluster_id"))
+
+  eif_final_cols <- grep("^eif_final", names(final_data), value = TRUE)
+  final_data$eif_final <- rowSums(final_data[, eif_final_cols, drop = FALSE], na.rm = TRUE)
 
   estimate = mean(final_data$eif_final)
 
@@ -1008,9 +1014,9 @@ CohortAverageVariance2 <- function(result_list,
 
   sample_size = nrow(full_data)
 
-  variance_estimate_data = full_data %>%
-    rowwise() %>%
-    mutate(eif = sum(c_across(matches("eif")) * cohort_weights))
+  eif_cols <- grep("eif", names(full_data), value = TRUE)
+  variance_estimate_data <- full_data %>%
+    mutate(eif = as.numeric(as.matrix(.[, eif_cols]) %*% cohort_weights))
 
   tau = mean(variance_estimate_data$eif)
 

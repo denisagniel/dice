@@ -167,7 +167,7 @@ RunTWFEReplication <- function(pop_data, sample_size, sl.libs, tau) {
     # proc1 already contains only sampled units (dice_data is pre-filtered)
     proc1 %>%
       GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
-      OutputEstimates(cluster_id = "id", bias_weights = 1) %>%
+      OutputEstimates(bias_weights = 1) %>%
       .$res %>%
       mutate(estimator = paste0(estimator, "-lag1"))
   }, error = function(e) {
@@ -183,7 +183,7 @@ RunTWFEReplication <- function(pop_data, sample_size, sl.libs, tau) {
                               periods_post = 1, number_bias_estimates = 1, number_lags = 2)
     proc2 %>%
       GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
-      OutputEstimates(cluster_id = "id", bias_weights = 1) %>%
+      OutputEstimates(bias_weights = 1) %>%
       .$res %>%
       mutate(estimator = paste0(estimator, "-lag2"))
   }, error = function(e) {

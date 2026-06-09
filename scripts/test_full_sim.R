@@ -77,14 +77,14 @@ ROWS = sample(1:pop_size, 500, replace = FALSE)
 ign.res1 = proc_data1 %>%
   map(~.x[ROWS, ]) %>%
   GenerateEIFs(sl_lib = "SL.glm", outer_folds = 2, sl_folds = 2) %>%
-  OutputEstimates(cluster_id = "id", bias_weights = 1) %>%
+  OutputEstimates(bias_weights = 1) %>%
   .$res %>%
   mutate(estimator = paste0(estimator, "-lag1"))
 
 ign.res2 = proc_data2 %>%
   map(~.x[ROWS, ]) %>%
   GenerateEIFs(sl_lib = "SL.glm", outer_folds = 2, sl_folds = 2) %>%
-  OutputEstimates(cluster_id = "id", bias_weights = 1) %>%
+  OutputEstimates(bias_weights = 1) %>%
   .$res %>%
   mutate(estimator = paste0(estimator, "-lag2"))
 
