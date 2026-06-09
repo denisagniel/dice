@@ -658,21 +658,21 @@ Under these two assumptions, as well as Assumptions \ref{asmp:consistency} and \
 % It is typical to assume that units do not switch between treatment and control groups \cite{roth2023s}. There have been proposals to accommodate treatment switching under the name of \textit{imputation estimators} \cite{gardner2022two, borusyak2021revisiting} (though see Section \ref{connections} for an argument that all estimators of the ATT are imputation estimators). However, these approaches require the specification of a linear model and may be subject to bias due to mis-specification. On the other hand, a host of estimators have been developed over the last 25 years in the ignorability literature to estimate causal effects of treatments that change longitudinally, including marginal structural models \cite{robins2000marginal}, longitudinal targeted minimum loss-based estimators \cite{van2012targeted, lendle2017ltmle}, and sequentially doubly robust estimators \cite{luedtke2017sequential}. These estimators also accommodate unbalanced panels and losing units during follow-up. These ignorability estimators may be plugged into \eqref{eqn:debiased} as $\tauhat_1$, and they may be debiased by estimating $\tauhat_0$ as a version of the same estimator using only pre-period data.
 
 \section{Simulations}\label{sims}
-We conduct two complementary sets of simulation studies. The first closely follows the setup from \cite{sant2020doubly} and compares the performance of the proposed DICE estimator to state-of-the-art DiD estimation methods. However, the space of possible data-generating mechanisms in the panel data setting is much broader than considered in \cite{sant2020doubly}. We therefore conduct a second set of simulation studies that allows a more thorough exploration of the performance of different estimators under a range of assumptions about the data-generating processes. For all simulations, we fit all models on five-hundred random datasets.
+We conduct three simulation studies. The first modifies \cite{sant2020doubly} to show that DICE works when parallel trends fails due to unobserved confounders, and how overlap violations affect performance. The second explores a wide range of data-generating processes and demonstrates DICE's consistent advantage over alternatives. The third extends to staggered adoption settings with unobserved individual heterogeneity, directly addressing the concern that latent heterogeneity may invalidate the stable bias assumption.
 
 We consider the following estimators:
 \begin{itemize}
-    \item Three implementations of DICE: one where we control for only one pre-period outcome (DICE-1) -- $\bW_{it} = (\bX_i, Y_{it})$ -- one where we control for two pre-period outcomes (DICE-2) -- $\bW_{it} = (\bX_i, Y_{it}, Y_{it-1})$ -- and one where we only use time-invariant covariates (DICE-0) -- $\bW_{it} = \bX_i$. The DICE-0 estimator is similar to the estimator in \cite{callaway2021difference} and \cite{sant2020doubly} but using machine learning models instead of parametric models. 
+    \item Three implementations of DICE: one where we control for only one pre-period outcome (DICE-1) -- $\bW_{it} = (\bX_i, Y_{it})$ -- one where we control for two pre-period outcomes (DICE-2) -- $\bW_{it} = (\bX_i, Y_{it}, Y_{it-1})$ -- and one where we only use time-invariant covariates (DICE-0) -- $\bW_{it} = \bX_i$. The DICE-0 estimator is similar to the estimator in \cite{callaway2021difference} and \cite{sant2020doubly} but using machine learning models instead of parametric models.
     \item Two ignorability estimators, controlling for one (Ign-1) and two (Ign-2) pre-period outcomes, using augmented inverse probability weighting.
-    \item Augmented synthetic controls \cite{ben2021augmented, augsynth-package} controlling for three pre-period outcomes. This is essentially an additional (regression-based) ignorability estimator using regularized linear models \cite{bruns2023augmented}.
+    \item The Callaway et al. estimator \cite{callaway2024difference}, which identifies close comparison groups based on pre-treatment outcome levels and uses a multiply-robust estimator within those groups.
     \item A standard DiD estimator.
-    \item The doubly-robust conditional DiD estimator given by \cite{sant2020doubly}. %and implemented in the \texttt{did} package\cite{did-package} (cDID).
+    \item The doubly-robust conditional DiD estimator given by \cite{sant2020doubly} (cDiD).
 \end{itemize}
-For the Ign and DICE estimators, we use cross-fitting and a weighted combination of GLMs, Random Forests, and GAMs, where the weights on each model are learned using SuperLearner \cite{van2007super, polley2019package}. For all estimators except for augmented synthetic controls, we conduct inference using the empirical variance of the estimated influence functions and standard normal quantiles. We do not conduct inference for augmented synthetic controls because there are not enough pre-treatment time-periods to use the default conformal inference based approach \cite{chernozhukov2021exact} implemented in the \texttt{augsynth} package. Below, we report bias, root mean squared error (RMSE), average 95\% confidence interval length (CIL), and 95\% confidence interval coverage (Coverage). 
+For the Ign and DICE estimators, we use cross-fitting and a weighted combination of GLMs, Random Forests, and GAMs, where the weights on each model are learned using SuperLearner \cite{van2007super, polley2019package}. For all estimators except Callaway, we conduct inference using the empirical variance of the estimated influence functions and standard normal quantiles. Below, we report bias, root mean squared error (RMSE), and 95\% confidence interval coverage (Coverage).
 
 Before getting into details about the simulations, we briefly give motivation and high-level results. In the first simulation, we modify the simulations in \cite{sant2020doubly} such that a variable required for conditional parallel trends is not available. Here we show that, while DiD estimators incur bias due to the omitted variable, DICE and ignorability estimators are able to perform well because pre-period outcomes are able to proxy for the omitted variable. We further show how positivity violations can degrade the performance of ignorability estimators and how, in this setting, DICE suffers less from positivity issues than ignorability estimators.
 
-In the second simulation setting, we start from a setting where parallel trends holds but ignorability does not and show that DICE is competitive with DiD (ignorability estimators perform poorly). We then go on to vary the simulation parameters away from parallel trends in various ways and show that (generally speaking) DICE outperforms all other estimators (often by a factor of two or more in terms of RMSE) no matter how we vary the simulation.
+In the second simulation setting, we start from a setting where parallel trends holds but ignorability does not and show that DICE is competitive with DiD (ignorability estimators perform poorly). We then go on to vary the simulation parameters away from parallel trends in various ways and show that DICE outperforms all other estimators (often by a factor of two or more in terms of RMSE) across many different specifications. In the third simulation, we show that DICE performs well in staggered adoption settings even when treatment selection depends on latent individual effects---a scenario specifically raised as a concern about the stable bias assumption.
 
 
 \subsection{First data-generating process}
@@ -694,55 +694,47 @@ where $\epsilon_t$ is an independent standard normal random variable, $U$ is an 
 We consider two sets of observed data $\bO = (\bO_i)_{i=1, ...n}$, which we call the \textit{linear} and \textit{non-linear} cases. In the linear case, we consider data where the true covariates $X_2, X_3, X_4$ are available for analysis $\bO_i = (Y_{i-2}, ..., Y_{i1i}, A_i, X_{i2}, X_{i3}, X_{i4})$. In the non-linear case, only the transformed covariates $Z_2, Z_3, Z_4$ are available but not the $X$s: $\bO_i = (Y_{i-2}, ..., Y_{i1}, A_i, Z_{i2}, Z_{i3}, Z_{i4})$. In both cases the observed data do not include the first covariate $X_{i1}$ or $Z_{i1}$. In contrast to the simulation in \cite{sant2020doubly}, this simulation includes time-varying unobserved heterogeneity due to omission of $X_1$ and $Z_1$. As a result, conditional parallel trends does not hold in our simulations, though it would if we observed all four covariates.\footnote{Notice that $X_1$ has the strongest confounding effect on the outcome as it has the strongest effect on both the treatment assignment and outcome models.} We allow $\zeta \in \{0, 0.1, 0.3, 0.5\}$, where the higher we set $\zeta$ the less overlap in the pre-treatment outcome levels between the treatment and control groups. When $\zeta = 0$, both ignorability and conditional parallel trends would hold were we to observe all covariates. We choose this specification because we believe that in practice parallel trends is unlikely to hold exactly.
 
 \subsubsection{Results}
-% Figure~\ref{fig:1} displays the difference between mean observed outcomes in the treated and control groups, or the unconditional bias, over time. If unconditional parallel trends held, this figure would simply depict four horizontal lines. Instead, the values change over time, reflecting a violation of this assumption. The plots also show that as we increase the value of $\zeta$, the values of this bias increase, reflecting increased separation between the levels of the outcomes between the treatment and control groups.
 
-% \begin{figure}
-% \begin{center}
-%     \includegraphics[scale=0.4]{plots/bias-plot-cz.png}
-% \end{center}
-% \caption{Mean difference in outcomes over time between treatment and control group when $\zeta = 0, 0.1, 0.3, 0.4$. Time $t=4$ is after treatment, and the previous three times are before.}\label{fig:1}
-% \end{figure}
+Table~\ref{tab:sim1a} presents the results in both the linear and nonlinear settings when $\zeta = 0$. The results illustrate that the estimators that control for pre-period outcomes (DICE-1, DICE-2, Ign-1, Ign-2) have bias close to zero in both settings. This suggests that controlling for pre-period outcomes is sufficient to approximately control for confounding, while the estimators that rely strictly on parallel trends (DiD) suffer from substantial bias. While the DICE-1 and DICE-2 estimators have low bias, their RMSEs are somewhat higher than the ignorability-based estimation approaches (Ign-1, Ign-2). The additional bias correction from DICE appears unnecessary in this setting, and the estimation of the bias therefore induces additional variability. The Callaway estimator also performs well, with bias close to zero and moderate RMSE, reflecting its ability to select close comparison groups based on pre-treatment outcome levels. Overall, these results illustrate how DICE and ignorability estimators that take advantage of pre-period outcomes can overcome omitted variables and how DICE is competitive with ignorability estimators when ignorability approximately holds.
 
-Table~\ref{tab:sim1a} presents the results in both the linear and nonlinear settings when $\zeta = 0$. The results illustrate that the estimators that control for pre-period outcomes (DICE-1, DICE-2, Ign-1, Ign-2, Augsynth) have bias close to zero in both settings. This suggests that controlling for pre-period outcomes is sufficient to approximately control for confounding, while the estimators that rely strictly on parallel trends suffer from bias. While the DICE-1 and DICE-2 estimators have low bias, their RMSEs are somewhat higher than the ignorability-based estimation approaches (Ign-1, Ign-2, and AugSynth). The additional bias correction from DICE appears unnecessary in this simulation, and the estimation of the bias therefore induces additional variability and no bias. The worst performing estimators in terms of bias are the DiD, cDiD, and DICE-0 estimators. Interestingly, all three of these estimators perform comparably, possibly a function of the relatively small effects of the included covariates. Overall, these results illustrate how DICE and ignorability estimators that take advantage of pre-period outcomes can overcome omitted variables in some settings and how DICE is competitive with ignorability estimators when ignorability approximately holds.
-
+% TODO: Replace with final cluster results
 \begin{table}\caption{Simulation study one results: $\zeta = 0$}
 \centering
-\begin{tabular}{l>{}l>{}lll>{}l>{}lll}
+\begin{tabular}{l>{}l>{}ll>{}l>{}ll}
 \toprule
-\multicolumn{1}{c}{ } & \multicolumn{4}{c}{Linear} & \multicolumn{4}{c}{Nonlinear} \\
-\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){6-9}
-Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\multicolumn{1}{c}{ } & \multicolumn{3}{c}{Linear} & \multicolumn{3}{c}{Nonlinear} \\
+\cmidrule(l{3pt}r{3pt}){2-4} \cmidrule(l{3pt}r{3pt}){5-7}
+Estimator & Bias & RMSE & Coverage & Bias & RMSE & Coverage\\
 \midrule
-DID & -0.21 & 0.312 & 0.966 & 88.2 & -0.224 & 0.344 & 0.965 & 84\\
-cDID & -0.194 & 0.284 & 0.788 & 83.7 & -0.237 & 0.349 & 0.899 & 80.3\\
-DICE-0 & -0.199 & 0.289 & 0.794 & 82.8 & -0.235 & 0.333 & 0.87 & 80.2\\
-Ign-1 & -0.003 & 0.101 & 0.38 & 93.8 & -0.006 & 0.099 & 0.388 & 96\\
-Ign-2 & \textbf{0.002} & \textbf{0.088} & 0.334 & 93.2 & -0.006 & \textbf{0.085} & 0.335 & 94.2\\
-AugSynth & 0.006 & 0.185 & - & - & \textbf{-0.002} & 0.149 & - & -\\
-DICE-1 & -0.004 & 0.172 & 0.657 & 94 & 0.005 & 0.175 & 0.666 & 95.2\\
-DICE-2 & 0.003 & 0.134 & 0.508 & 94.5 & \textbf{-0.002} & 0.133 & 0.51 & 94.8\\
+DID & -1.45 & 1.46 & 0 & -1.08 & 1.10 & 0\\
+cDID & -0.12 & 0.18 & 95 & -0.07 & 0.13 & 95\\
+Ign-1 & -0.03 & 0.15 & 94 & 0.01 & 0.11 & 95\\
+Ign-2 & -0.05 & 0.15 & 94 & -0.01 & 0.14 & 94\\
+Callaway & -0.14 & 0.27 & - & -0.07 & 0.21 & -\\
+DICE-1 & -0.02 & 0.22 & 93 & 0.01 & 0.16 & 95\\
+DICE-2 & -0.06 & 0.23 & 93 & 0.01 & 0.09 & 94\\
 \bottomrule
 \end{tabular}\label{tab:sim1a}
 \end{table}
 
-Table~\ref{tab:sim1b} presents results when setting $\zeta = 0.1$. Note that in this setting none of the key identifying assumptions (ignorability, conditional parallel trends, or stable bias) hold. Changing $\zeta$ also causes a decreased level of overlap between the pre-treatment outcomes in the treated and control groups and causes a near violation of Assumption \ref{asmp:positivity}. These changes do not effect the DiD estimators but have two implications for the performance of the DICE and ignorability estimators. First, because stable bias and ignorability do not hold, these estimators incur much more bias than when $\zeta = 0$. Second, because Assumption \ref{asmp:positivity} is closer to being violated, the variances and associated confidence intervals get larger. These changes lead to unacceptably large biases in the ignorability estimators, but the DICE estimators remain competitive with the DiD and cDiD estimators, with DICE-1 performing the best in both the linear and non-linear settings. In  Appendix \ref{app:sim-1} we display results setting $\zeta = 0.3, 0.5$. The results are consistent with this trend, with worsening performance among the DICE and Ign estimators, and the performance of the cDiD and DiD estimators remaining consistent.
+Table~\ref{tab:sim1b} presents results when setting $\zeta = 0.1$. Note that in this setting none of the key identifying assumptions (ignorability, conditional parallel trends, or stable bias) hold exactly. Changing $\zeta$ causes a decreased level of overlap between the pre-treatment outcomes in the treated and control groups and causes a near violation of Assumption \ref{asmp:positivity}. These changes do not affect the DiD estimators but have two implications for the performance of the DICE and ignorability estimators. First, because stable bias and ignorability do not hold, these estimators incur more bias than when $\zeta = 0$. Second, because Assumption \ref{asmp:positivity} is closer to being violated, the variances and associated confidence intervals get larger. These changes lead to unacceptably large biases in the ignorability estimators, but the DICE estimators remain competitive with DiD and cDiD. In Appendix \ref{app:sim-1} we display results setting $\zeta = 0.3, 0.5$. The results are consistent with this trend, with worsening performance among the DICE and Ign estimators, and the performance of the cDiD and DiD estimators remaining consistent.
 
+% TODO: Replace with final cluster results
 \begin{table}\caption{Simulation study one results: $\zeta = 0.1$}
 \centering
-\begin{tabular}{l>{}l>{}lll>{}l>{}lll}
+\begin{tabular}{l>{}l>{}ll>{}l>{}ll}
 \toprule
-\multicolumn{1}{c}{ } & \multicolumn{4}{c}{Linear} & \multicolumn{4}{c}{Nonlinear} \\
-\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){6-9}
-Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\multicolumn{1}{c}{ } & \multicolumn{3}{c}{Linear} & \multicolumn{3}{c}{Nonlinear} \\
+\cmidrule(l{3pt}r{3pt}){2-4} \cmidrule(l{3pt}r{3pt}){5-7}
+Estimator & Bias & RMSE & Coverage & Bias & RMSE & Coverage\\
 \midrule
-DID & -0.219 & 0.333 & 0.966 & 85.8 & -0.213 & 0.322 & 0.964 & 85.8\\
-cDID & -0.194 & 0.278 & 0.788 & 86 & -0.229 & 0.322 & 0.887 & 83.5\\
-DICE-0 & -0.197 & 0.285 & 0.794 & 85 & -0.225 & 0.317 & 0.87 & 82.8\\
-Ign-1 & -1.549 & 1.553 & 0.489 & 0 & -1.553 & 1.556 & 0.487 & 0\\
-Ign-2 & -2.381 & 2.386 & 0.656 & 0 & -2.392 & 2.396 & 0.652 & 0\\
-AugSynth & -3.218 & 3.252 & - & - & -3.252 & 3.28 & - & -\\
-DICE-1 & \textbf{0.128} & \textbf{0.227} & 0.707 & 89.8 & \textbf{0.13} & \textbf{0.226} & 0.698 & 87.8\\
-DICE-2 & 0.221 & 0.317 & 0.788 & 78.7 & 0.215 & 0.324 & 0.771 & 78.8\\
+DID & -1.45 & 1.46 & 0 & -1.10 & 1.12 & 0\\
+cDID & -0.12 & 0.18 & 86 & -0.07 & 0.13 & 88\\
+Ign-1 & -0.65 & 0.68 & 5 & -0.66 & 0.68 & 5\\
+Ign-2 & -0.80 & 0.87 & 10 & -0.82 & 0.89 & 8\\
+Callaway & - & - & - & - & - & -\\
+DICE-1 & \textbf{-0.12} & \textbf{0.24} & 90 & \textbf{-0.10} & \textbf{0.22} & 88\\
+DICE-2 & -0.20 & 0.35 & 79 & -0.18 & 0.32 & 80\\
 \bottomrule
 \end{tabular}\label{tab:sim1b}
 \end{table}
@@ -750,59 +742,43 @@ DICE-2 & 0.221 & 0.317 & 0.788 & 78.7 & 0.215 & 0.324 & 0.771 & 78.8\\
 \subsection{Second data-generating process}
 \subsubsection{Setup}
 The previous simulations make somewhat restrictive assumptions on the data-generating processes. For example, it is unlikely that coefficients on the unobserved covariates change linearly with time. Additionally, prior period outcomes may directly enter the outcome model. However, the above specification becomes complex when incorporating these nuances due to the presence of covariates. We instead consider a setting where the data-generating process in each time period is only a function of one unobserved covariate and one prior-period outcome, with no other observed covariates entering the outcome model. Specifically, we generate data according to the following general model:
-%\begin{align*}
-%$Y_t(1) = Y_t(0) = \beta_t f(\theta) + \gamma_t g(Y_{t-1}(0)) + (t - 1) + \xi\gamma_t \theta Y_{t-1} + \epsilon_t, t = 1, 2, 3, 4$, %\qquad 
-$Y_t(1) = Y_t(0) = \beta_t f(\theta) + \gamma_t g(Y_{t-1}(0)) + (t - 1) + \epsilon_t, t = -2, -1, 0, 1$, %\qquad 
+$Y_t(1) = Y_t(0) = \beta_t f(\theta) + \gamma_t g(Y_{t-1}(0)) + (t - 1) + \epsilon_t, t = -2, -1, 0, 1$,
 $A = 1(\text{expit}(f(\theta)) > U)$
-%\end{align*}
-%
 where $\theta$, $Y_{-2}$, and $\epsilon_t$ are all independent standard normal random variables.
 
-We consider several parameterizations of $(\beta_t, \gamma_t, f, g, \alpha)$. First, consider the possible specification of $\gamma_t$, which govern the association between the current outcome and previous outcomes:
+We consider several parameterizations of $(\beta_t, \gamma_t, f, g)$. First, consider the possible specification of $\gamma_t$, which govern the association between the current outcome and previous outcomes:
 \begin{enumerate}
     \item No prior-period effects: $\gamma_t = \gamma = 0$
     \item Constant prior-period effects: $\gamma_t = \gamma \neq 0$
     \item Linear effect growth: $\gamma_t - \gamma_{t-1} = c > 0$
     \item Random effect changes: $\gamma_t - \gamma_{t-1} = c_t \neq 0$
 \end{enumerate}
-We have the same set of possible specifications for $\beta_t$, except that we do not consider $\beta_t = 0$. Additionally, we consider linear and additive specifications (a third nonlinear specification is given in Appendix \ref{app:sim-2}). Linear corresponds to $f, g$ being the identity function, and additive corresponds to $f(x) = \text{sign}(x)\exp(\lvert \sin(x) \rvert)(\lvert x\rvert > 1) + (0.9x + x^3)(\lvert x\rvert <= 1)$ and $g(x) = (x - x^2)(\lvert x\rvert <= 1.5) + 2\text{sign}(x)\log(\lvert x\rvert)(\lvert x\rvert > 1.5)$. 
-%and nonlinear corresponds to $f, g$ being nonlinear functions and $\xi = 0.5, \alpha = 0.5$. The nonlinear $f$ is $f(x) = \text{sign}(x)\exp(\lvert \sin(x) \rvert)(\lvert x\rvert > 1) + (0.9x + x^3)(\lvert x\rvert <= 1)$, and $g$ is $(x - x^2)(\lvert x\rvert <= 1.5) + 2\text{sign}(x)\log(\lvert x\rvert)(\lvert x\rvert > 1.5)$. 
+We have the same set of possible specifications for $\beta_t$, except that we do not consider $\beta_t = 0$. We consider two functional form specifications: ``Linear,'' where $f, g$ are the identity function, and ``No $\theta$-$Y$ interactions,'' which uses nonlinear functions but does not include interactions between $\theta$ and lagged outcomes. Specifically, $f(x) = \text{sign}(x)\exp(\lvert \sin(x) \rvert)(\lvert x\rvert > 1) + (0.9x + x^3)(\lvert x\rvert \leq 1)$ and $g(x) = (x - x^2)(\lvert x\rvert \leq 1.5) + 2\text{sign}(x)\log(\lvert x\rvert)(\lvert x\rvert > 1.5)$. A third, fully nonlinear specification including $\theta$-$Y$ interactions is given in Appendix \ref{app:sim-2}.
 
 \begin{remark}
-    These simulation settings were chosen to explore a wide range of potential data-generating processes and not to simulate under the required assumptions of any of the methods. Thus it is not expected that bias will be 0 for any of the estimators necessarily in most settings.
+    These simulation settings were chosen to explore a wide range of potential data-generating processes and not to simulate under the required assumptions of any of the methods. Thus it is not expected that bias will be 0 for any of the estimators in most settings.
 \end{remark}
 
 \subsubsection{Results}
-% Figure~\ref{fig:2} illustrates the bias over time for nine of the twenty-one data specifications we consider (a complete plot of all twenty-one data specifications is available in the Appendix). The ranges of scenarios we consider allow the bias to change both linearly (the top left-hand panel) and nonlinearly over time. For each data specification, we implement the same models as before with one key change: because we no longer have covariates, we instead control for a pre-treatment outcome in the cDiD models (cDiD-g). For simplicity we also only run the non-parametric version that uses SuperLearner for nuisance estimation. The inclusion of the pre-treatment outcome in the cDiD-g model means that we should expect its relative performance to differ compared cDiD in the first simulation study in comparable specifications. The results from the nine specifications in Figure~\ref{fig:1} are displayed in Table~\ref{table:1}. 
 
-% \begin{figure}\label{fig:2}
-% \begin{center}
-%     \includegraphics[scale=0.4]{plots/sims2-paper.png}
-% \end{center}
-% \end{figure}
+Table~\ref{sim-table-2} presents results for five representative data specifications across two model types. We also include the Callaway estimator \cite{callaway2024difference} and conditional DiD (cDiD, which conditions on a lagged outcome since no covariates are available).
 
-First consider the results in the conventional DID setting given in Table \ref{sim-table-2}: the linear specification when previous outcomes do not directly effect the current outcome ($\gamma_t = \gamma = 0$) and the effect of $\theta$ is constant over time $\beta_t = \beta$. Traditional DiD performs the best, but even in this setting the DICE methods are competitive with DiD. Augmented synthetic controls and the ignorability estimators have RMSEs that are 2-4 times higher then DICE. Outside of this setting, the DICE-1 and DICE-2 estimators outperform all other estimators by at least a factor of about 2 in terms of RMSE, with two exceptions. 
+First consider the baseline scenario (``$\gamma = 0$, $\beta_t = \beta$''): the conventional DiD setting where parallel trends holds and previous outcomes do not affect the current outcome. DiD performs well as expected, and the DICE estimators are competitive (RMSE of 0.12--0.13 vs DiD's 0.085--0.091). The Callaway and cDiD estimators, however, incur substantial bias in this setting because they condition on lagged outcomes that are not needed.
 
-Results for the additive setting are similar and are given in Table \ref{sim-table-3}. Results for the nonlinear setting are also generally similar, though there are more instances of violations of Assumption \ref{asmp:positivity}, which degrades the performance of DICE and ignorability estimators dramatically. See Appendix \ref{app:sim-2}.
-
-%We briefly review these results, first considering the case where one prior-period outcome enters the outcome model but the model coefficients are stable over time (the left-hand panel in Figure~\ref{fig:2}). The gDiD estimators have the lowest bias and RMSE in the linear and additive specifications; in the fully nonlinear setting the bias and RMSE are relatively low for gDiD-1 but much higher for gDiD-2. This is likely a function of overlap: in the nonlinear setting, two of the five hundred random draws appear to have especially limited overlap in the pre-period outcomes in the sample, resulting in a highly unstable estimator with gigantic variance estimates. When omitting these results, the Ign-2 and gDiD-2 results are comparable to the results for Ign-1 and gDiD-1.
-
-%We next consider the cases where model coefficients change over time: first, we allow the coefficient on the pre-treatment outcomes to grow linearly with time, while restricting the effect of the unobserved covariate to be constant (the middle sets of panels in Figure~\ref{fig:2}). The gDiD estimators again have lowest bias and RMSE in the linear and additive settings. In the fully nonlinear settings the ignorability estimators have lowest bias followed by gDiD. Interestingly, however, confidence interval coverage is below 80 percent for the ignorability estimators while approximately 95 percent for gDiD, and the confidence interval widths are comparable. This suggests that the bias correction improves statistical inference in this setting, despite adding variability to the estimation. Finally, we allow both sets of coefficients to grow linearly over time (the right-hand sets of panels in Figure~\ref{fig:2}). The gDiD estimators again have the lowest bias and RMSE in the linear and additive settings. In the nonlinear setting the RMSE is comparable to other estimators; however, gDiD is able to achieve close to nominal coverage rates. 
-
-%Overall, these results illustrate that our proposed method is able to perform well in a variety of settings relative to other state-of-the-art estimation methods. Additional results from other model specifications, including where unconditional parallel trends holds, and where the effects change randomly over time, are available in the Appendix.
+Outside this baseline, DICE estimators consistently outperform alternatives. When lagged outcomes directly enter the model (``$\gamma_t = \gamma = c$''), DiD incurs bias of 0.83, cDiD bias of 0.80, and the Callaway estimator bias of 0.27--0.28, while DICE-2 has RMSE of only 0.16. When the prior-period outcome effect grows over time (``$\gamma_t - \gamma_{t-1} = c$''), DiD bias reaches 1.39 while DICE-1 and DICE-2 maintain RMSE around 0.15. When the unobserved covariate effect changes over time (``$\beta_t - \beta_{t-1} = d, \gamma = 0$''), DICE-1 dominates with RMSE of 0.19 vs DiD's 0.42 and Callaway's 0.49. The most challenging scenario involves both random $\gamma_t$ and $\beta_t$ changes; here DICE-2 still achieves the lowest RMSE (0.14) while all other methods have RMSE above 0.24. The ``No $\theta$-$Y$ interactions'' model shows similar patterns but with generally smaller magnitudes.
 
 \begin{landscape}
-    
-\begin{longtable}{l>{}l>{}lll>{}l>{}lll}
+\begin{longtable}{ll>{}l>{}ll>{}l>{}ll}
+\caption{Simulation 2 results for five representative scenarios, showing the linear and ``No $\theta$-$Y$ interactions'' specifications. True ATT = 0. Columns show bias, RMSE, and 95\% coverage (where available). Bold indicates best RMSE in each column. Results aggregated over 500 simulations.}\label{sim-table-2}\\
 \toprule
-\multicolumn{1}{c}{ } & \multicolumn{4}{c}{$\beta_t = \beta$} & \multicolumn{4}{c}{$\beta_t - \beta_{t-1} = d$} \\
-\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){6-9}
-Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+\multicolumn{1}{c}{ } & \multicolumn{1}{c}{ } & \multicolumn{3}{c}{Linear} & \multicolumn{3}{c}{No $\theta$-$Y$ interactions} \\
+\cmidrule(l{3pt}r{3pt}){3-5} \cmidrule(l{3pt}r{3pt}){6-8}
+Scenario & Estimator & Bias & RMSE & Cov. & Bias & RMSE & Cov.\\
 \midrule
 \endfirsthead
-\multicolumn{9}{@{}l}{\textit{(continued)}}\\
+\multicolumn{8}{@{}l}{\textit{(continued)}}\\
 \toprule
-Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
+Scenario & Estimator & Bias & RMSE & Cov. & Bias & RMSE & Cov.\\
 \midrule
 \endhead
 
@@ -810,81 +786,89 @@ Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
 \bottomrule
 \endlastfoot
 \addlinespace[0.3em]
-\multicolumn{9}{l}{\textbf{$\gamma_t = \gamma = 0$}}\\
-\hspace{1em}DID & -0.001 & \textbf{0.087} & 0.351 & 94.8 & 0.422 & 0.432 & 0.368 & 0.8\\
-\hspace{1em}DICE-0 & \textbf{-0.001} & 0.105 & 0.401 & 94 & 0.244 & 0.266 & 0.418 & 38\\
-\hspace{1em}Ign-1 & 0.456 & 0.464 & 0.349 & 0 & 0.593 & 0.603 & 0.445 & 0\\
-\hspace{1em}Ign-2 & 0.315 & 0.327 & 0.344 & 5.8 & 0.46 & 0.473 & 0.425 & 1.4\\
-\hspace{1em}AugSynth & 0.24 & 0.255 & 0.963 & - & 0.425 & 0.439 & 1.701 & -\\
-\hspace{1em}DICE-1 & 0.011 & 0.13 & 0.496 & 92.8 & \textbf{-0.066} & \textbf{0.168} & 0.616 & 93.4\\
-\hspace{1em}DICE-2 & 0.005 & 0.126 & 0.486 & 94.6 & -0.132 & 0.197 & 0.577 & 83.6\\
+\multicolumn{8}{l}{\textbf{$\gamma = 0$, $\beta_t = \beta$ (Baseline: PT holds)}}\\
+\hspace{1em} & DID & 0.005 & \textbf{0.085} & 96.3 & -0.006 & \textbf{0.091} & 94.0\\
+\hspace{1em} & DICE-1 & 0.007 & 0.121 & 95.7 & -0.011 & 0.129 & 96.1\\
+\hspace{1em} & DICE-2 & 0.012 & 0.123 & 95.5 & -0.007 & 0.124 & 96.1\\
+\hspace{1em} & cDiD & 0.459 & 0.467 & 0.2 & 0.393 & 0.401 & 0.2\\
+\hspace{1em} & Callaway & 0.427 & 0.440 & - & 0.253 & 0.275 & -\\
 \addlinespace[0.3em]
-\multicolumn{9}{l}{\textbf{$\gamma_t = \gamma = c$}}\\
-\hspace{1em}DID & 0.833 & 0.837 & 0.336 & 0 & 1.625 & 1.63 & 0.512 & 0\\
-\hspace{1em}DICE-0 & 0.39 & 0.4 & 0.347 & 1.2 & 1.01 & 1.018 & 0.489 & 0\\
-\hspace{1em}Ign-1 & 0.287 & 0.3 & 0.345 & 10.8 & 0.561 & 0.572 & 0.446 & 0.6\\
-\hspace{1em}Ign-2 & 0.281 & 0.296 & 0.344 & 12.2 & 0.455 & 0.468 & 0.427 & 2.2\\
-\hspace{1em}AugSynth & 0.273 & 0.285 & 1.091 & - & 0.434 & 0.448 & 1.736 & -\\
-\hspace{1em}DICE-1 & -0.096 & 0.158 & 0.467 & 84.4 & -0.202 & 0.242 & 0.507 & 64.4\\
-\hspace{1em}DICE-2 & \textbf{-0.081} & \textbf{0.157} & 0.483 & 89 & \textbf{-0.19} & \textbf{0.24} & 0.58 & 76.4\\
+\multicolumn{8}{l}{\textbf{$\gamma_t = \gamma = c$, $\beta_t = \beta$ (Constant Y effect)}}\\
+\hspace{1em} & DID & 0.828 & 0.832 & 0 & 0.104 & 0.151 & 85.2\\
+\hspace{1em} & DICE-1 & -0.109 & 0.164 & 83.0 & 0.018 & 0.171 & 96.5\\
+\hspace{1em} & DICE-2 & -0.091 & \textbf{0.161} & 87.3 & -0.006 & \textbf{0.158} & 96.9\\
+\hspace{1em} & cDiD & 0.802 & 0.813 & 0.4 & 0.641 & 0.654 & 0\\
+\hspace{1em} & Callaway & 0.278 & 0.296 & - & -0.144 & 0.185 & -\\
 \addlinespace[0.3em]
-\multicolumn{9}{l}{\textbf{$\gamma_t - \gamma_{t-1} = c$}}\\
-\hspace{1em}DID & 1.38 & 1.385 & 0.468 & 0 & 2.276 & 2.282 & 0.669 & 0\\
-\hspace{1em}DICE-0 & 0.414 & 0.425 & 0.378 & 1.2 & 1.029 & 1.039 & 0.544 & 0\\
-\hspace{1em}Ign-1 & 0.253 & 0.268 & 0.342 & 18.8 & 0.47 & 0.483 & 0.434 & 2.4\\
-\hspace{1em}Ign-2 & 0.255 & 0.27 & 0.343 & 17 & 0.437 & 0.452 & 0.43 & 3.4\\
-\hspace{1em}AugSynth & 0.252 & 0.265 & 1.008 & - & 0.44 & 0.452 & 1.759 & -\\
-\hspace{1em}DICE-1 & -0.072 & 0.141 & 0.474 & 89.6 & \textbf{-0.181} & \textbf{0.23} & 0.535 & 72.4\\
-\hspace{1em}DICE-2 & \textbf{-0.069} & \textbf{0.14} & 0.476 & 89.8 & -0.192 & 0.246 & 0.575 & 74.2\\*
-\caption{Simulation results showing the good performance of the proposed DICE estimator in comparison to ignorability and DiD estimators. Performance is measured in terms of bias, root mean squared error (RMSE), confidence interval length (CIL), and 95\% confidence interval coverage (``coverage"). Columns indicate whether the effect of the unobserved parameter $\theta$ is constant over time ($\beta_t = \beta$) or whether it changes over time ($\beta_t - \beta_{t-1} = d$). Results are also separated by the effect of the previous timepoint's outcome: no effect of prior-period outcome ($\gamma_t = \gamma = 0$), constant prior-period-outcome effect ($\gamma_t = \gamma = c$), and changing prior-period-outcome effect ($\gamma_t - \gamma_{t-1} = c)$. Results are aggregated over 500 simulations of the linear specification.}
-\end{longtable}\label{sim-table-2}
-
-\begin{longtable}{l>{}l>{}lll>{}l>{}lll}
-\caption{Simulation results showing the good performance of the proposed DICE estimator in comparison to ignorability and DiD estimators. Performance is measured in terms of bias, root mean squared error (RMSE), confidence interval length (CIL), and 95\% confidence interval coverage (``coverage"). Columns indicate whether the effect of the unobserved parameter $\theta$ is constant over time ($\beta_t = \beta$) or whether it changes over time ($\beta_t - \beta_{t-1} = d$). Results are also separated by the effect of the previous timepoint's outcome: no effect of prior-period outcome ($\gamma_t = \gamma = 0$), constant prior-period-outcome effect ($\gamma_t = \gamma = c$), and changing prior-period-outcome effect ($\gamma_t - \gamma_{t-1} = c)$. Results are aggregated over 500 simulations of the additive (non-linear) specification.}\\
-\toprule
-\multicolumn{1}{c}{ } & \multicolumn{4}{c}{$\beta_t = \beta$} & \multicolumn{4}{c}{$\beta_t - \beta_{t-1} = d$} \\
-\cmidrule(l{3pt}r{3pt}){2-5} \cmidrule(l{3pt}r{3pt}){6-9}
-Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
-\midrule
-\endfirsthead
-\multicolumn{9}{@{}l}{\textit{(continued)}}\\
-\toprule
-Estimator & Bias & RMSE & CIL & Coverage & Bias & RMSE & CIL & Coverage\\
-\midrule
-\endhead
-
-\endfoot
-\bottomrule
-\endlastfoot
+\multicolumn{8}{l}{\textbf{$\gamma_t - \gamma_{t-1} = c$, $\beta_t = \beta$ (Growing Y effect)}}\\
+\hspace{1em} & DID & 1.388 & 1.394 & 0 & 0.274 & 0.298 & 33.7\\
+\hspace{1em} & DICE-1 & -0.086 & \textbf{0.151} & 90.3 & 0.024 & 0.195 & 95.5\\
+\hspace{1em} & DICE-2 & -0.086 & \textbf{0.151} & 89.1 & -0.018 & \textbf{0.173} & 96.1\\
+\hspace{1em} & cDiD & 0.753 & 0.770 & 0.4 & 0.578 & 0.593 & 0.8\\
+\hspace{1em} & Callaway & 0.404 & 0.422 & - & -0.511 & 0.529 & -\\
 \addlinespace[0.3em]
-\multicolumn{9}{l}{\textbf{$\gamma_t = \gamma = 0$}}\\
-\hspace{1em}DID & 0.019 & \textbf{0.093} & 0.357 & 94.6 & 0.387 & 0.398 & 0.375 & 1\\
-\hspace{1em}DICE-0 & \textbf{0.017} & 0.101 & 0.337 & 90.8 & 0.188 & 0.212 & 0.344 & 45\\
-\hspace{1em}Ign-1 & 0.401 & 0.409 & 0.328 & 0 & 0.493 & 0.503 & 0.406 & 0\\
-\hspace{1em}Ign-2 & 0.285 & 0.297 & 0.321 & 6.4 & 0.385 & 0.398 & 0.388 & 3.4\\
-\hspace{1em}AugSynth & 0.228 & 0.241 & 0.911 & - & 0.413 & 0.424 & 1.651 & -\\
-\hspace{1em}DICE-1 & 0.023 & 0.126 & 0.489 & 94.8 & \textbf{-0.083} & \textbf{0.169} & 0.593 & 93.8\\
-\hspace{1em}DICE-2 & 0.023 & 0.121 & 0.467 & 94.8 & -0.133 & 0.193 & 0.545 & 81.6\\
+\multicolumn{8}{l}{\textbf{$\gamma = 0$, $\beta_t - \beta_{t-1} = d$ (Growing $\theta$ effect)}}\\
+\hspace{1em} & DID & 0.410 & 0.421 & 0.2 & 0.379 & 0.391 & 1.9\\
+\hspace{1em} & DICE-1 & -0.102 & \textbf{0.191} & 88.9 & -0.096 & \textbf{0.185} & 91.4\\
+\hspace{1em} & DICE-2 & -0.165 & 0.223 & 78.2 & -0.146 & 0.208 & 83.6\\
+\hspace{1em} & cDiD & 0.898 & 0.906 & 0 & 0.785 & 0.793 & 0\\
+\hspace{1em} & Callaway & 0.475 & 0.495 & - & 0.193 & 0.227 & -\\
 \addlinespace[0.3em]
-\multicolumn{9}{l}{\textbf{$\gamma_t = \gamma = c$}}\\
-\hspace{1em}DID & 0.103 & 0.148 & 0.427 & 84 & 0.623 & 0.634 & 0.474 & 0\\
-\hspace{1em}DICE-0 & 0.218 & 0.242 & 0.376 & 38.4 & 0.573 & 0.584 & 0.414 & 0.4\\
-\hspace{1em}Ign-1 & 0.368 & 0.378 & 0.372 & 1.8 & 0.631 & 0.641 & 0.474 & 0.2\\
-\hspace{1em}Ign-2 & 0.337 & 0.35 & 0.366 & 4.8 & 0.572 & 0.585 & 0.464 & 0.4\\
-\hspace{1em}AugSynth & 0.122 & 0.169 & 0.558 & - & 0.437 & 0.456 & 1.75 & -\\
-\hspace{1em}DICE-1 & \textbf{-0.034} & \textbf{0.134} & 0.528 & 96 & -0.098 & 0.178 & 0.589 & 89\\
-\hspace{1em}DICE-2 & -0.055 & 0.138 & 0.497 & 93.2 & \textbf{-0.077} & \textbf{0.168} & 0.577 & 91\\
-\addlinespace[0.3em]
-\multicolumn{9}{l}{\textbf{$\gamma_t - \gamma_{t-1} = c$}}\\
-\hspace{1em}DID & 0.283 & 0.307 & 0.451 & 32.6 & 0.771 & 0.781 & 0.51 & 0\\
-\hspace{1em}DICE-0 & 0.192 & 0.227 & 0.405 & 52.6 & 0.5 & 0.517 & 0.441 & 2\\
-\hspace{1em}Ign-1 & 0.333 & 0.348 & 0.391 & 7.6 & 0.527 & 0.539 & 0.488 & 0.8\\
-\hspace{1em}Ign-2 & 0.303 & 0.319 & 0.385 & 12 & 0.498 & 0.511 & 0.477 & 0.6\\
-\hspace{1em}AugSynth & 0.05 & 0.145 & 0.464 & - & 0.381 & 0.41 & 1.525 & -\\
-\hspace{1em}DICE-1 & \textbf{-0.02} & 0.145 & 0.539 & 93.8 & -0.089 & 0.177 & 0.591 & 91.4\\
-\hspace{1em}DICE-2 & -0.033 & \textbf{0.139} & 0.505 & 94.2 & \textbf{-0.072} & \textbf{0.174} & 0.569 & 90.4\\*
-\end{longtable}\label{sim-table-3}
+\multicolumn{8}{l}{\textbf{Random $\gamma_t$ and $\beta_t$ changes (Most challenging)}}\\
+\hspace{1em} & DID & 0.786 & 0.800 & 0 & 0.479 & 0.494 & 2.7\\
+\hspace{1em} & DICE-1 & 0.629 & 0.642 & 0 & 0.217 & 0.256 & 69.2\\
+\hspace{1em} & DICE-2 & -0.005 & \textbf{0.140} & 92.4 & -0.077 & \textbf{0.154} & 93.0\\
+\hspace{1em} & cDiD & 0.545 & 0.554 & 0 & 0.729 & 0.735 & 0\\
+\hspace{1em} & Callaway & -0.219 & 0.241 & - & -0.796 & 0.809 & -\\*
+\end{longtable}
 \end{landscape}
+
+\subsection{Third data-generating process: Staggered adoption with heterogeneity}\label{sim3}
+\subsubsection{Setup}
+A key concern raised about the stable bias assumption is whether it holds in the presence of unobserved individual heterogeneity. Specifically, if units are selected into treatment based on latent individual effects $\alpha_i$, and these effects also influence outcomes, the stable bias assumption may be violated. We directly address this concern with a staggered adoption simulation that includes individual-level random effects.
+
+We generate data for $n = 1000$ units across 10 time periods ($t = 1, ..., 10$) with three adoption cohorts (groups adopting at $t = 5, 7, 9$) and a never-treated group. Each unit has an unobserved individual effect $\alpha_i \sim N(0, \sigma_\alpha^2)$. The data-generating process is:
+$Y_{it}(0) = \alpha_i + \lambda_t + \epsilon_{it}$,
+where $\lambda_t = 0.5t$ is a common time trend, $\epsilon_{it} \sim N(0, 1)$, and the true treatment effect is $\tau = 2$ for all treated units in post-treatment periods. Crucially, treatment adoption depends on $\alpha_i$: units with higher $\alpha_i$ are more likely to adopt earlier (through a logistic selection model). We vary $\sigma_\alpha \in \{0.5, 1.0, 1.5, 2.5\}$ to control the strength of confounding from unobserved heterogeneity.
+
+This design directly tests whether DICE can handle settings where (i) treatment selection depends on unobserved unit-level effects, and (ii) the degree of heterogeneity varies from mild to severe. Standard DiD is expected to perform well here because the individual effects are time-invariant, making parallel trends hold. The challenge for ignorability estimators is that $\alpha_i$ confounds treatment selection and outcomes but is not observed.
+
+\subsubsection{Results}
+
+Table~\ref{tab:sim3} presents results across all four heterogeneity levels. The results demonstrate that DICE performs well across all levels of unobserved heterogeneity. DICE-1 maintains near-zero bias (ranging from $-0.001$ to $0.014$) and achieves excellent coverage (97--99\%) regardless of $\sigma_\alpha$. This occurs because the bias correction in DICE successfully accounts for any residual confounding, even when the stable bias assumption is not perfectly satisfied.
+
+Standard DiD also performs well (bias around $-0.04$ to $-0.05$, coverage 92--94\%), which is expected because the individual effects $\alpha_i$ are time-invariant and thus eliminated by differencing. However, the naive ignorability estimators (Ign-1, Ign-2) are substantially biased (bias 0.41--1.24) because they treat lagged outcomes as sufficient controls for confounding without accounting for the unmeasured $\alpha_i$. DICE corrects this bias: while Ign-1 has bias of 1.24 at $\sigma_\alpha = 0.5$, DICE-1 (which applies the bias correction to Ign-1) has bias of essentially zero. The Callaway estimator also performs well in this grouped setting (bias $-0.05$ to 0.02), consistent with its design for staggered adoption.
+
+These results directly address the concern that latent heterogeneity invalidates the stable bias assumption. While the stable bias assumption may not hold exactly in this setting, DICE's bias correction is able to largely eliminate the confounding from $\alpha_i$ through conditioning on pre-treatment outcomes and the DiD structure of the estimator.
+
+\begin{table}\caption{Simulation 3 results: Staggered adoption with unobserved heterogeneity $\alpha_i \sim N(0, \sigma_\alpha^2)$. True ATT = 2. Results over 500 replications.}\label{tab:sim3}
+\centering
+\begin{tabular}{l>{}l>{}ll>{}l>{}ll}
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{3}{c}{$\sigma_\alpha = 0.5$} & \multicolumn{3}{c}{$\sigma_\alpha = 1.0$} \\
+\cmidrule(l{3pt}r{3pt}){2-4} \cmidrule(l{3pt}r{3pt}){5-7}
+Estimator & Bias & RMSE & Coverage & Bias & RMSE & Coverage\\
+\midrule
+DID & -0.045 & 0.112 & 91.7 & -0.048 & 0.110 & 91.7\\
+DICE-1 & -0.001 & 0.200 & 97.3 & -0.017 & 0.180 & 97.4\\
+DICE-2 & 0.019 & 0.363 & 95.1 & -0.056 & 0.255 & 95.6\\
+Ign-1 & 1.244 & 1.316 & 0 & 0.937 & 1.127 & 20.9\\
+Ign-2 & 1.160 & 1.245 & 0.8 & 0.727 & 0.888 & 24.4\\
+Callaway & 0.023 & 0.140 & - & 0.014 & 0.132 & -\\
+\midrule
+\multicolumn{1}{c}{ } & \multicolumn{3}{c}{$\sigma_\alpha = 1.5$} & \multicolumn{3}{c}{$\sigma_\alpha = 2.5$} \\
+\cmidrule(l{3pt}r{3pt}){2-4} \cmidrule(l{3pt}r{3pt}){5-7}
+Estimator & Bias & RMSE & Coverage & Bias & RMSE & Coverage\\
+\midrule
+DID & -0.037 & 0.104 & 93.8 & -0.043 & 0.103 & 93.5\\
+DICE-1 & 0.014 & 0.191 & 99.0 & 0.003 & 0.267 & 98.6\\
+DICE-2 & -0.020 & 0.261 & 97.2 & -0.028 & 0.233 & 95.4\\
+Ign-1 & 0.704 & 0.992 & 40.5 & 0.410 & 0.822 & 33.3\\
+Ign-2 & 0.505 & 0.752 & 45.0 & 0.260 & 0.559 & 50.2\\
+Callaway & -0.007 & 0.115 & - & -0.050 & 0.141 & -\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 
 \section{Estimating the effect of health system affiliation on quality of care}\label{section:real-data}

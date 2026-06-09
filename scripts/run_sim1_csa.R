@@ -6,13 +6,13 @@
 # different levels of overlap (controlled by zeta parameter).
 #
 # Paper DGP:
-#   Y_t(0) = c_t * freg(W) + v(A, W; zeta) + epsilon_t
+#   Y_t(0) = 0.1*t * freg(W) + v(A, W; zeta) + epsilon_t
 #   v ~ N(freg(W) * (1 + zeta * A), 1)
 #   A = 1(expit(fps(W)) > U)
 #   True ATT = 0 (Y(1) = Y(0))
 #
-# Time coefficients: c = (0.25, 1, 1.75, 3, 3.5) for t = 0,...,4
-# Treatment (post) period: t = 3 (4th period, using 0-indexing)
+# Time coefficients: c = 0.1*t = (0.1, 0.2, 0.3, 0.4) for t = 1,...,4
+# Treatment (post) period: t = 4
 # Observed covariates: X2, X3, X4 (X1 omitted = unobserved confounding)
 #
 # Usage:
@@ -58,8 +58,8 @@ kstransform <- function(X) {
   cbind(Z1, Z2, Z3, Z4)
 }
 
-freg <- function(W) 210 + 27.4 * W[,1] + 13.7 * (W[,2] + W[,3] + W[,4])
-fps <- function(W) 0.75 * (-W[,1] + 0.5 * W[,2] - 0.25 * W[,3] - 0.1 * W[,4])
+freg <- function(W) 205 + 27.4 * W[,1] + 13.7 * (W[,2] + W[,3] + W[,4])
+fps <- function(W) 0.75 * (-W[,1] + 0.5 * W[,2] - 0.5 * W[,3] - 0.25 * W[,4])
 
 GenerateTreatment <- function(W) as.numeric(expit(fps(W)) > runif(nrow(W)))
 
@@ -71,19 +71,17 @@ GenerateConfounder <- function(A, W, zeta) {
 }
 
 GenerateOutcomes <- function(W, V) {
-  # Y_t(0) = c_t * freg(W) + V + epsilon_t
-  # Time coefficients from original code: 0.25, 1, 1.75, 3, 3.5
-  tibble(Y0.0 = 0.25*freg(W) + V + rnorm(N,0,1),
-         Y0.1 = 1*freg(W) + V + rnorm(N,0,1),
-         Y0.2 = 1.75*freg(W) + V + rnorm(N,0,1),
-         Y0.3 = 3*freg(W) + V + rnorm(N,0,1),
-         Y0.4 = 3.5*freg(W) + V + rnorm(N,0,1))
+  # Y_t(0) = 0.1*t * freg(W) + V + epsilon_t, t = 1,...,4
+  tibble(Y0.1 = 0.1*freg(W) + V + rnorm(N,0,1),
+         Y0.2 = 0.2*freg(W) + V + rnorm(N,0,1),
+         Y0.3 = 0.3*freg(W) + V + rnorm(N,0,1),
+         Y0.4 = 0.4*freg(W) + V + rnorm(N,0,1))
 }
 
 GenerateData <- function(outcomes, W, A) {
   cbind(outcomes, tibble(X1=W[,1], X2=W[,2], X3=W[,3], X4=W[,4], A=A, id=1:length(A))) %>%
-    gather(time, Y, Y0.0, Y0.1, Y0.2, Y0.3, Y0.4) %>%
-    mutate_at("time", ~as.numeric(str_extract(., "[0-4]$")))
+    gather(time, Y, Y0.1, Y0.2, Y0.3, Y0.4) %>%
+    mutate_at("time", ~as.numeric(str_extract(., "[1-4]$")))
 }
 
 ModProc <- function(mod) {
@@ -120,7 +118,7 @@ dat.nl <- GenerateData(Y_nl, Z, A_nl)
 
 # Process both models
 process_csa <- function(dat) {
-  all_data <- dat %>% mutate(post = ifelse(time >= 3, 1, 0))
+  all_data <- dat %>% mutate(post = ifelse(time >= 4, 1, 0))
 
   proc1 <- GDiD.DataProcess(all_data, id_var = "id", outcome_var = "Y",
                              treatment_var = "A", time_varying_vars = "Y",
@@ -131,19 +129,18 @@ process_csa <- function(dat) {
                              time_invariant_vars = sprintf("X%s", 1:3),
                              periods_post = 1, number_bias_estimates = 1, number_lags = 2)
 
-  # DiD data: first and second differences at time=3
+  # DiD data: first and second differences at time=4
   did_dat <- all_data %>%
-    filter(time >= 1 & time <= 3) %>%
+    filter(time >= 2 & time <= 4) %>%
     group_by(id) %>% mutate(dY = Y - lag(Y), d2Y = dY - lag(dY)) %>% ungroup()
 
-  # cDiD data: outcome change (dY) at time=3 with lagged Y as covariate
-  # Following original csasims.R: use dY as outcome, X[1-3] as covariates
+  # cDiD data: outcome change (dY) at time=4 with lagged Y as covariate
   cdid_dat <- all_data %>%
-    filter(time >= 2 & time <= 3) %>%
+    filter(time >= 3 & time <= 4) %>%
     group_by(id) %>%
     mutate(dY = Y - lag(Y)) %>%
     ungroup() %>%
-    filter(time == 3)
+    filter(time == 4)
 
   list(proc1 = proc1, proc2 = proc2, did_dat = did_dat, cdid_dat = cdid_dat, all_data = all_data)
 }
@@ -175,7 +172,7 @@ RunCSAReplication <- function(processed, model_name, sample_size) {
                                  varest = NA_real_, lci = NA_real_, uci = NA_real_))
 
   # DiD / gDiD
-  did.samp <- processed$did_dat %>% filter(time == 3 & id %in% ROWS)
+  did.samp <- processed$did_dat %>% filter(time == 4 & id %in% ROWS)
   did.res <- ModProc(lm(dY ~ A, did.samp)) %>% mutate(estimator = "DiD")
   gdid.res <- ModProc(lm(d2Y ~ A, did.samp)) %>% mutate(estimator = "gDiD")
 

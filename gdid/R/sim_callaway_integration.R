@@ -185,7 +185,7 @@ CallawaySimulation1 <- function(long_data,
         Callaway.Estimate(
           data = grouped_data,
           id_var = "id",
-          cluster_var = "id",
+          cluster_var = "cluster_id",
           outcome_var = "Y",
           group_var = "group",
           time_var = "time",
