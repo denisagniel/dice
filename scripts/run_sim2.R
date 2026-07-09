@@ -23,16 +23,16 @@ library(sandwich)  # for vcovHC
 # Set working directory to project root (handles both local and cluster)
 if (Sys.getenv("SLURM_SUBMIT_DIR") != "") {
   setwd(Sys.getenv("SLURM_SUBMIT_DIR"))
-} else if (file.exists("gdid/R/gdid.R")) {
+} else if (file.exists("dice/R/gdid.R")) {
   # Already in project root
-} else if (file.exists("../gdid/R/gdid.R")) {
+} else if (file.exists("../dice/R/gdid.R")) {
   setwd("..")
 } else {
   stop("Cannot find project root. Run from the dice/ directory.")
 }
 
-source("gdid/R/gdid.R")
-source("gdid/R/sim_callaway_integration.R")
+source("dice/R/gdid.R")
+source("dice/R/sim_callaway_integration.R")
 source("scripts/att.R")
 
 expit = function(x) exp(x) / (1 + exp(x))

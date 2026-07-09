@@ -3,8 +3,8 @@
 
 library(tidyverse)
 setwd("/Users/dagniel/RAND/rprojects/other/dice")
-source("gdid/R/gdid.R")
-source("gdid/R/sim_callaway_integration.R")
+source("dice/R/gdid.R")
+source("dice/R/sim_callaway_integration.R")
 source("scripts/att.R")
 
 expit = function(x) exp(x) / (1 + exp(x))

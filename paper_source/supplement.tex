@@ -61,7 +61,7 @@ The proof proceeds by showing that the proposed estimator falls into the class o
 \begin{assumption} We have the following\label{asmp:dgp-reg} for $t = 0,1$:
     \begin{enumerate}
         \item $\left(E|Y_{it}|^q\right)^{1/q} \leq C^*$.
-        \item $\left\{E|Y_{it} - \mu_t(\bW{_it-1})|^2\right\}^{1/2} > c$.
+        \item $\left\{E|Y_{it} - \mu_t(\bW_{it-1})|^2\right\}^{1/2} > c$.
         \item $\max E\left[\{Y_{it} - \mu_t(\bW_{it-1})\}^2 | \bW_{it-1}\right] \leq C$.
         \item $n\inv \sumin A_i \longrightarrow \iota$.
     \end{enumerate}
@@ -69,8 +69,8 @@ The proof proceeds by showing that the proposed estimator falls into the class o
 
 And we require a few further conditions on the nuisance function estimation
 \begin{assumption}\label{asmp:nuisance-reg}
-     For nuisance functions $\eta(\bW_{i0}) = \{\mu_1(\bW_{i0}), \mu_0(\bW_{i-1}), \pi(\bW_{i0}), \pi_0(\bW_{i-1})\}$  and estimated versions $\etahat(\bW_{i0}) = \{\muhat_1(\bW_{i0}), \muhat_0(\bW_{i-1}), \pihat(\bW_{i0}), \pihat_0(\bW_{i-1})\}$, we have \\
-     $\left\{E|\etahat(\bW_{i0}) - \eta(\bW_{i0})|^q\right\}^{1/q} < C^*, \left\{E|\etahat(\bW_{i0}) - \eta(\bW_{i0})|^2\right\}^{1/2} = o_p(1),$ and $\max E\{\pihat(\bW_{i0}) - 1/2\} \leq 1/2 - \epsilon, \max E\{\pihat_0(\bW_{i-1}) - 1/2\} \leq 1/2 - \epsilon$.
+     For nuisance functions $\eta(\bW_{i0}) = \{\mu_1(\bW_{i0}), \mu_0(\bW_{i,-1}), \pi(\bW_{i0}), \pi_0(\bW_{i,-1})\}$  and estimated versions $\etahat(\bW_{i0}) = \{\muhat_1(\bW_{i0}), \muhat_0(\bW_{i,-1}), \pihat(\bW_{i0}), \pihat_0(\bW_{i,-1})\}$, we have \\
+     $\left\{E|\etahat(\bW_{i0}) - \eta(\bW_{i0})|^q\right\}^{1/q} < C^*, \left\{E|\etahat(\bW_{i0}) - \eta(\bW_{i0})|^2\right\}^{1/2} = o_p(1),$ and $\max E\{\pihat(\bW_{i0}) - 1/2\} \leq 1/2 - \epsilon, \max E\{\pihat_0(\bW_{i,-1}) - 1/2\} \leq 1/2 - \epsilon$.
 \end{assumption}
 
 Under these conditions, we have that the two components of $\tauhat$ are estimators of the form of \cite{chernozhukov2018double}, which implies that $\tauhat$ also falls into the same class of estimators:
@@ -79,9 +79,9 @@ Under these conditions, we have that the two components of $\tauhat$ are estimat
     \tauhat^{\text{ign.}}_1 &= n_1\inv\sumin \phi^{\text{ign.}}_1(\bO_i, \tau^{\text{ign.}}, \etahat)+ \tau^{\text{ign.}}\\
     &= n_1\inv\sumin \left[Y_{i1}A_i - \frac{(1-A_i)\pihat(\bW_{i0})Y_{i1} + \{A_i - \pihat(\bW_{i0})\}\muhat_1(\bW_{i0})}{1-\pihat(\bW_{i0})}\right] \\
     \tauhat^{\text{ign.}}_0 &= n_1\inv\sumin \phi^{\text{ign.}}_0(\bO_i, \tau^{\text{ign.}}_0, \etahat) + \tau^{\text{ign.}}_0\\
-    &= n_1\inv\sumin\left[Y_{i0}A_i +  \frac{(1-A_i)\pihat_0(\bW_{i-1})Y_{i0} + \{A_i - \pihat_0(\bW_{i-1})\}\muhat_0(\bW_{i-1})}{1-\pihat_0(\bW_{i-1})}\right]
+    &= n_1\inv\sumin\left[Y_{i0}A_i +  \frac{(1-A_i)\pihat_0(\bW_{i,-1})Y_{i0} + \{A_i - \pihat_0(\bW_{i,-1})\}\muhat_0(\bW_{i,-1})}{1-\pihat_0(\bW_{i,-1})}\right]
 \end{align*}
-where $\tau^{\text{ign.}} = E(Y_{i1} |  A_i = 1) -  E\left\{E(Y_{i1} | \bW_{i0}, A_i = 0) | A_i = 1 \right\}$, and $\tau^{\text{ign.}}_0 = E(Y_{i0} |  A_i = 1) -  E\left\{E(Y_{i0} | \bW_{i-1}, A_i = 0) | A_i = 1 \right\}$.
+where $\tau^{\text{ign.}} = E(Y_{i1} |  A_i = 1) -  E\left\{E(Y_{i1} | \bW_{i0}, A_i = 0) | A_i = 1 \right\}$, and $\tau^{\text{ign.}}_0 = E(Y_{i0} |  A_i = 1) -  E\left\{E(Y_{i0} | \bW_{i,-1}, A_i = 0) | A_i = 1 \right\}$.
 These estimators satisfy Neyman orthogonality (see Definition 2.1 in \cite{chernozhukov2018double}) such that
 \begin{align*}
     &E\left\{ \phi^{\text{ign.}}_1(\bO,\tau^{\text{ign.}}, \eta) \right\} = 0\\
@@ -107,7 +107,7 @@ This, along with the regularity conditions in Assumptions \ref{asmp:dgp-reg} and
 % Here we prove the main result of the asymptotic distribution of the gDiD estimator. 
 % \begin{align*}
 %     \nhalf (\tauhat - \tau) &= \frac{\nhalf}{n_1}\sumin \left[Y_{i1}A_i - \frac{(1-A_i)\pihat(\bW_{i0})Y_{i1} + \{A_i - \pihat(\bW_{i0})\}\muhat_1(\bW_{i0})}{1-\pihat(\bW_{i0})} - \right.\\
-%     &\qquad\qquad \left.Y_{i0}A_i +  \frac{(1-A_i)\pihat_0(\bW_{i-1})Y_{i0} + \{A_i - \pihat_0(\bW_{i-1})\}\muhat_0(\bW_{i-1})}{1-\pihat_0(\bW_{i-1})}\right] - \tau\\
+%     &\qquad\qquad \left.Y_{i0}A_i +  \frac{(1-A_i)\pihat_0(\bW_{i,-1})Y_{i0} + \{A_i - \pihat_0(\bW_{i,-1})\}\muhat_0(\bW_{i,-1})}{1-\pihat_0(\bW_{i,-1})}\right] - \tau\\
 %     &= \delta_1 + \delta_0 + \nnhalf\sumin \phi(\bO_i) + o_p(1)
 % \end{align*}
 % where 
@@ -116,9 +116,9 @@ This, along with the regularity conditions in Assumptions \ref{asmp:dgp-reg} and
 % \end{align*}
 % is a remainder term for the estimation of the ignorability ATT of $Y_{i1}$ conditional on $\bW_{i0}$, and 
 % \begin{align*}
-%     \delta_0 = \frac{\nhalf}{n_1}\sumin\left[\frac{(1-A_i)\pihat_0(\bW_{i-1})Y_{i0} + \{A_i - \pihat_0(\bW_{i-1})\}\muhat_0(\bW_{i-1})}{1-\pihat_0(\bW_{i-1})} - \frac{(1-A_i)\pi_0(\bW_{i-1})Y_{i0} + \{A_i - \pi_0(\bW_{i-1})\}\mu_0(\bW_{i-1})}{1-\pi_0(\bW_{i-1})}\right]
+%     \delta_0 = \frac{\nhalf}{n_1}\sumin\left[\frac{(1-A_i)\pihat_0(\bW_{i,-1})Y_{i0} + \{A_i - \pihat_0(\bW_{i,-1})\}\muhat_0(\bW_{i,-1})}{1-\pihat_0(\bW_{i,-1})} - \frac{(1-A_i)\pi_0(\bW_{i,-1})Y_{i0} + \{A_i - \pi_0(\bW_{i,-1})\}\mu_0(\bW_{i,-1})}{1-\pi_0(\bW_{i,-1})}\right]
 % \end{align*}
-% is the remainder term for the estimation of the ignorability ATT of $Y_{i0}$ conditional on $\bW_{i-1}$. 
+% is the remainder term for the estimation of the ignorability ATT of $Y_{i0}$ conditional on $\bW_{i,-1}$. 
 
 % It has already been shown \cite{chernozhukov2018double, chernozhukov2017double} that these remainder terms for the ATT are asymptotically negligible when using the cross-fitting scheme we employ:
 % \begin{align*}
@@ -218,7 +218,7 @@ and serve the same purposes. Under Assumptions \ref{asmp:consistency-sa}, \ref{a
 \begin{align}
 \begin{aligned}
     E\{Y_{it}(\babar_t) - Y_{it}(\bzero_t) | \bAbar_{it} = \babar_t\} &= E(Y_{it} | \bAbar_{it} = \babar_t) - E\left\{ E(Y_{it} | \bW_{i0}, A_i = 0) | \bAbar_{it} = \babar_t \right\} - \\
-    &\qquad E(Y_{i\Psc_{\babar_t}} | \bAbar_{it} = \babar_t) + E\left\{ E(Y_{i\Psc_{\babar_t}} | \bW_{i-1}, A_i = 0) | \bAbar_{it} = \babar_t \right\}
+    &\qquad E(Y_{i\Psc_{\babar_t}} | \bAbar_{it} = \babar_t) + E\left\{ E(Y_{i\Psc_{\babar_t}} | \bW_{i,-1}, A_i = 0) | \bAbar_{it} = \babar_t \right\}
     \end{aligned}\label{grouptime-tau-identified}
 \end{align}
 
@@ -287,7 +287,7 @@ must be updated to be a little stricter, requiring positive probability of being
 \begin{assumption}[Stable bias, ATE]
 \begin{align*}
     E\left\{E(Y_{i1} | A = 1, \bW_{i0}) -  E(Y_{i1} | A = 0, \bW_{i0})\right\} - \tau_{\text{ATE}} &= 
-    E\left\{E(Y_{i0} | A = 1, \bW_{i-1}) -  E(Y_{i0} | A = 0, \bW_{i-1})\right\}.
+    E\left\{E(Y_{i0} | A = 1, \bW_{i,-1}) -  E(Y_{i0} | A = 0, \bW_{i,-1})\right\}.
     \end{align*}
 \end{assumption}
 Under these two assumptions, as well as Assumptions 1 and 2, %\ref{asmp:consistency} and \ref{asmp:anticipation}, 
@@ -315,8 +315,8 @@ in the clustered data setting.
     $P\left\{ p(\bWtilde_{j0}) < 1 - \epsilon\right\} = 1$ for some $\epsilon > 0$.
 \end{assumption}
 \begin{assumption}[Stable bias, clustered data setting]\label{stable-bias-cl}
-    \begin{align*}&E\left[E\left\{Y_{ji1}(0) | \bV_{ji0}, A_i = 1\right\} - E\left\{Y_{ji1} | \bV_{ji0}, A_i = 0 \right\} | A_i = 1\right] = \\
-    &\qquad E\left[E\left\{Y_{ji0} | \bV_{ji-1}, A_i = 1\right\} - E\left\{Y_{ji0} | \bV_{ji-1}, A_i = 0\right\} | A_i = 1\right].\end{align*}
+    \begin{align*}&E\left[E\left\{Y_{ji1}(0) | \bV_{ji0}, A_j = 1\right\} - E\left\{Y_{ji1} | \bV_{ji0}, A_j = 0 \right\} | A_j = 1\right] = \\
+    &\qquad E\left[E\left\{Y_{ji0} | \bV_{ji-1}, A_j = 1\right\} - E\left\{Y_{ji0} | \bV_{ji-1}, A_j = 0\right\} | A_j = 1\right].\end{align*}
 \end{assumption}
 These are mere extensions to the clustered data setting and do not introduce any notable additional complexity. 
 Next, define cluster-level versions of the outcomes and mean functions
@@ -343,7 +343,7 @@ And we adapt conditions on the nuisance function estimation
 \begin{assumption}[Nuisance function convergence, clustered data setting]\label{asymptotic-convergence-assump-cl}
 \begin{align*}
     &E\left[ \left\{\widehat{\mbar}_1 - \mbar_1 \right\}^2 \right]^{1/2} \times E\left[ \left\{\phat(\bWtilde_{j0}) - \pi(\bWtilde_{j0} \right\}^2 \right]^{1/2} = o_p(C^{-1/2})\\
-    &E\left[ \left\{\widehat{\mbar}_0 - \mbar_0 \right\}^2 \right]^{1/2} \times E\left[ \left\{\pihat_0(\bW_{i-1}) - \pi_0(\bW_{i-1} \right\}^2 \right]^{1/2} = o_p(C^{-1/2})
+    &E\left[ \left\{\widehat{\mbar}_0 - \mbar_0 \right\}^2 \right]^{1/2} \times E\left[ \left\{\pihat_0(\bW_{i,-1}) - \pi_0(\bW_{i,-1} \right\}^2 \right]^{1/2} = o_p(C^{-1/2})
 \end{align*}
 \end{assumption}
 \begin{assumption}\label{asmp:nuisance-reg-cl}

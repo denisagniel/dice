@@ -5,11 +5,11 @@
 # Reference: Kennedy EH, Sjolander A, Small DS (2015).
 # Semiparametric causal inference in matched cohort studies. Biometrika.
 
+library(SuperLearner)
+
 att <- function(y, a, x, nsplits=2,
                 sl.lib=c("SL.earth","SL.gam","SL.glm","SL.glm.interaction","SL.mean",
                          "SL.ranger")){
-
-  require("SuperLearner")
 
   n <- dim(x)[1]
   pb <- txtProgressBar(min=0, max=2*nsplits, style=3)
@@ -18,7 +18,7 @@ att <- function(y, a, x, nsplits=2,
   pihat <- rep(NA,n); mu0hat <- rep(NA,n)
 
   pbcount <- 0
-  Sys.sleep(0.1); setTxtProgressBar(pb,pbcount); pbcount <- pbcount+1
+  setTxtProgressBar(pb,pbcount); pbcount <- pbcount+1
   for (vfold in 1:nsplits){
 
     train <- s!=vfold; test <- s==vfold
@@ -29,7 +29,6 @@ att <- function(y, a, x, nsplits=2,
                           newX=as.data.frame(x[test,]), SL.library=sl.lib, family=binomial)
     pihat[test] <- pifit$SL.predict
 
-    Sys.sleep(0.1)
     setTxtProgressBar(pb,pbcount); pbcount <- pbcount+1
 
     # estimate regression function
@@ -38,7 +37,6 @@ att <- function(y, a, x, nsplits=2,
                            newX=as.data.frame(x[test,]), SL.library=sl.lib)
     mu0hat[test] <- mu0fit$SL.predict
 
-    Sys.sleep(0.1)
     setTxtProgressBar(pb,pbcount); pbcount <- pbcount+1
   }
 
@@ -57,7 +55,6 @@ att <- function(y, a, x, nsplits=2,
   res <- data.frame(parameter=param, est,se,ci.ll,ci.ul,pval)
   rownames(res) <- NULL
 
-  Sys.sleep(0.1)
   setTxtProgressBar(pb,pbcount)
   close(pb)
 

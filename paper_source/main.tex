@@ -201,7 +201,7 @@ This assumption states that for counterfactual outcomes under no treatment, the 
 
 Under Assumptions \ref{asmp:consistency}, \ref{asmp:anticipation}, \ref{asmp:positivity}, and \ref{stable-bias}, $\tau$ may be identified in the observed data via the following expression:
 \begin{align}
-\begin{aligned}\label{tau-gdid}
+\begin{aligned}\label{tau-dice}
     %E\{Y_{i1}(1) - Y_{i1}(0) | A_i = 1\} &= 
     \tau^{\text{DICE}} =&E(Y_{i1} | A_i = 1) - E\left\{ E(Y_{i1} | \bW_{i0}, A_i = 0) | A_i = 1 \right\} - \\
     &\qquad \left\{E(Y_{i0} | A_i = 1) - E\left\{ E(Y_{i0} | \bW_{i,-1}, A_i = 0) | A_i = 1 \right\}\right\}
@@ -365,7 +365,7 @@ We propose using an influence-function based approach. The influence functions f
     & E(A_i)\inv\left[\frac{(1-A_i)\pi_0(\bW_{i,-1})Y_{i0} + \{A_i - \pi_0(\bW_{i,-1})\}\mu_0(\bW_{i,-1})}{1-\pi_0(\bW_{i,-1})} - E\{\mu_0(\bW_{i,-1}) | A_i = 1\} \right]
 \end{align*}
 %
-where $\pi_0(\bW_{i,-1}) = P(A_i = 1 | \bX_i = \bx, \bYbar_{i-1} = \bybar_{-1}).$ Because the efficient influence function for a sum is the sum of the influence functions, we have therefore that the influence function for \eqref{tau-gdid} can be written as
+where $\pi_0(\bW_{i,-1}) = P(A_i = 1 | \bX_i = \bx, \bYbar_{i-1} = \bybar_{-1}).$ Because the efficient influence function for a sum is the sum of the influence functions, we have therefore that the influence function for \eqref{tau-dice} can be written as
 
 \begin{align}
 \begin{aligned}\label{phi}
@@ -392,7 +392,7 @@ There are two predominant strategies for estimating the nuisance functions. When
 %
 as in, for example, \cite{callaway2021difference} and \cite{sant2020doubly}. However, parametric models are difficult to specify and often incur bias due to model misspecification, so when the dataset is not small we propose to use non-parametric machine learning methods to estimate the nuisance functions ($\pi, \pi_0, \mu_1, \mu_0$) in combination with cross-fitting \cite{chernozhukov2018double}. Cross-fitting separates the estimation of the nuisance functions from their evaluation in \eqref{tauhat}, allowing only weak assumptions on the complexity of the underlying nuisance functions to achieve root-$n$ consistent and asymptotically normal estimators of the causal effect \cite{kennedy2022semiparametric}. Intuitively, cross-fitting prevents a kind of overfitting that might otherwise occur when using non-parametric estimation methods.
 
-While cross-fitting has been described extensively elsewhere (see, e.g., \cite{kennedy2022semiparametric}), we briefly review its implementation. Specifically, we first randomly splitting the data into $K$ disjoint subsets (indexed from $k = 1, ..., K$) with $N_k$ observations, respectively. Next, for each subset, one estimates the nuisance functions on all data except the $k$-th subset and constructs the estimator $\hat{\tau}_k$ on the the $k$th subset. Finally, the cross-fit estimator is constructed as the sample-size weighted average of each of the $K$ estimators, i.e. $\sum_{k=1}^K\frac{N_k}{N}\hat{\tau}_k$.  
+While cross-fitting has been described extensively elsewhere (see, e.g., \cite{kennedy2022semiparametric}), we briefly review its implementation. Specifically, we first randomly split the data into $K$ disjoint subsets (indexed from $k = 1, ..., K$) with $N_k$ observations, respectively. Next, for each subset, one estimates the nuisance functions on all data except the $k$-th subset and constructs the estimator $\hat{\tau}_k$ on the $k$th subset. Finally, the cross-fit estimator is constructed as the sample-size weighted average of each of the $K$ estimators, i.e. $\sum_{k=1}^K\frac{N_k}{N}\hat{\tau}_k$.  
 
 Under minimal assumptions on the nuisance function estimates, $\tauhat$ will have an asymptotic normal distribution. This means that we may do standard inference and construct confidence intervals for $\tau$, even when using machine learning methods for estimation. Specifically, we employ the following assumption on the rates of convergence of the nuisance function estimates:
 \begin{assumption}[Nuisance function convergence]
@@ -411,8 +411,8 @@ Under Assumptions \ref{asmp:consistency}, \ref{asmp:anticipation}, \ref{asmp:pos
 \end{prop}
 The proof of this proposition is ensured by previous results for the ATT \cite{chernozhukov2018double, kennedy2022semiparametric}, as our proposed estimator is the difference between two ATTs. We give details in Appendix \ref{app:prop-1}. And, as with previous results, Proposition 1 continues to hold if $\sigma$ is replaced by $\sigmahat$ defined by
 \begin{align}\label{sigmahat}
-    \sigmahat^2 &= n_1\inv\sumin \left(\left[Y_{i1}A_i - \frac{(1-A_i)\pihat(\bW_{i0})Y_i + \{A_i - \pihat(\bW_{i0})\}\muhat_1(\bW_{i0})}{1-\pihat(\bW_{i0})} - \right.\right.\\
-    &\qquad\qquad \left.\left.Y_{i0}A_i +  \frac{(1-A_i)\pihat_0(\bW_{i,-1})Y_i + \{A_i - \pihat_0(\bW_{i,-1})\}\muhat_0(\bW_{i,-1})}{1-\pihat_0(\bW_{i,-1})}\right] - \tauhat\right)^2
+    \sigmahat^2 &= n_1\inv\sumin \left(\left[Y_{i1}A_i - \frac{(1-A_i)\pihat(\bW_{i0})Y_{i1} + \{A_i - \pihat(\bW_{i0})\}\muhat_1(\bW_{i0})}{1-\pihat(\bW_{i0})} - \right.\right.\\
+    &\qquad\qquad \left.\left.Y_{i0}A_i +  \frac{(1-A_i)\pihat_0(\bW_{i,-1})Y_{i0} + \{A_i - \pihat_0(\bW_{i,-1})\}\muhat_0(\bW_{i,-1})}{1-\pihat_0(\bW_{i,-1})}\right] - \tauhat\right)^2
 \end{align}
 %
 The immediate consequence of Proposition \ref{asymptotic-distribution} is that a (1-$\alpha$)\% confidence interval can therefore be constructed as $\tauhat \pm z_{1-\alpha/2}\sigmahat$ where $z_{\gamma}$ is the $\gamma$th quantile of the standard normal distribution. We review an alternative multiplier bootstrap variance estimator in Appendix \ref{app:bootstrap}. 
@@ -426,90 +426,6 @@ The immediate consequence of Proposition \ref{asymptotic-distribution} is that a
 \begin{remark}
     The use of non-parametric estimation methods in combination with influence-function based estimators has frequently been discouraged in the DiD literature. For example, \cite{sant2020doubly} propose using generalized linear models in combination with their influence-function based DiD estimator, arguing that the ``curse of dimensionality'' makes non-parametric methods less useful in practice. While we agree with this caution in a small-sample setting, non-parametric estimation methods can yield asymptotically normal and root-n consistent estimates under relatively weak conditions, even in a high-dimensional setting. For example, as noted by \cite{kennedy2022semiparametric}, if we assume that all true model propensity-score and regression models lie within some $s$-sparse model class, lasso-based estimates of the nuisance parameters can achieve root-n consistent and asymptotically normal estimates provided $s = o(\sqrt{n} / \log d)$ and that we're able to achieve $O_p(\sqrt{\frac{s \log d}{n}})$ nuisance estimation rates in the $L_2$ norm. By contrast, when using parametric models in combination with influence-function based parametric estimators, all models are likely misspecified in practice leading to inconsistent estimators. Influence-based estimators using parametric models for the nuisance parameters may be relatively less useful than non-parametric models. We therefore recommend using modern non-parametric and machine methods in combination with these estimators when the sample size is not small. Our accompanying R package implements our proposed method using SuperLearner, an ensemble of machine learning methods; however, our package can also accommodate generalized linear models for estimation if desired. 
 \end{remark}
-
-
-
-% \section{Characterizing bias and variance}
-
-% In this section, we characterize the bias and variance of generalized DID estimators, as well as traditional ignorability and DID estimators. Because each of these estimators makes different assumptions about the data-generating mechanism, we analyze them in the design-based setting \cite{rambachan2020design}, which puts no restrictions on either the distribution of the outcome nor on the assignment of treatment. Specifically, this analysis considers the treatment indicators $A_i$ to be random but all other observed data and counterfactuals to be fixed. We assume that the treatment assignments are independently generated as 
-% \begin{align*}
-%     A_i \sim \text{Bernoulli}(\pi_i)
-% \end{align*}
-% where the assignment probability $\pi_i$ may depend on $\bX_i, \bYbar_0, Y_{i1}(0), Y_{i1}(1)$ in an unrestricted fashion and may encode an unlimited amount of unobserved confounding. 
-
-% The targeted causal effect is thus the ``expected ATT" \cite{rambachan2020design} or the sample ATT \cite{imbens2004nonparametric}
-% \begin{align}\label{eatt}
-%     \tau^* = n_1\inv\sumin \pi_i \left\{ Y_{i1}(1) - Y_{i1}(0)\right\} = n_1\inv\sumin \pi_i \tau_i
-% \end{align}
-% where $\tau_i = Y_{i1}(1) - Y_{i1}(0)$ is the causal effect for unit $i$.
-
-% We consider four estimators: the basic DID estimator (``DID"), an updated DID estimator that conditions on covariates (``cDID"), the ignorability estimator (``ign."), and the generalized DID estimator (``gDID"). There are many ways to specify these estimators, but for the purposes of exposition and for uniformity, we use the AIPW specifications as in \cite{callaway2021difference, sant2020doubly} and \cite{chernozhukov2018double}. The forms of the alternative estimators are thus the following:
-% \begin{align}
-%     \tauhat^{\text{DID}} &= n_1\inv\sumin\left\{A_i(Y_{i1} - Y_{i0})\right\} - n_0\inv\sumin\left\{(1-A_i)(Y_{i1} - Y_{i0})\right\}\\
-%     \tauhat^{\text{cDID}} &= n_1\inv\sumin\left[\left\{A_i(Y_{i1} - Y_{i0})\right\} - \left\{\frac{(1-A_i)\phat(\bX_i)(Y_{i1} - Y_{i0}) + \{A_i - \phat(\bX_i)\}\mhat(\bX_i)}{1-\phat(\bX_i)}\right\}\right]\\
-%     \tauhat^{\text{ign.}} &= n_1\inv\sumin Y_{i1}A_i - \frac{(1-A_i)\pihat(\bW_{i0})Y_i + \{A_i - \pihat(\bW_{i0})\}\muhat_1(\bW_{i0})}{1-\pihat(\bW_{i0})}
-% \end{align}
-% where $\phat(\bx)$ is an estimate of $p(\bx) = P(A_i = 1 | \bX_i = \bx)$, the propensity score conditioning only on the covariates $\bX_i$, and $\mhat(\bx)$ is an estimate of $m(\bx) = E(Y_{i1} - Y_{i0} | \bX_i = \bx, A_i = 0)$, the mean function of the difference in the control group conditional only on the covariates. Throughout we assume that cross-fitting is used to estimate all nuisance functions. We also give results for using parametric models with no sample splitting in Appendix XX.
-
-% For notational simplicity, we omit the arguments of the nuisance functions, taking $\phati = \phat(\bX_i), \pihati = \pihat(\bW_{i0}), \pihatzi = \pihat_0(\bW_{i,-1}), \mhati = \mhat(\bX_i), \muhatoi = \muhat_1(\bW_{i0}), \muhatzi = \muhat_0(\bW_{i,-1})$.
-
-% \subsection{Bias}
-
-% Our first result gives the bias of the four estimators.
-% \begin{align*}
-%     E(\taug) &= \tau^* + \biasg\\
-%     E(\tauv) &= \tau^* + \biasv\\
-%     E(\tauc) &= \tau^* + \biasc\\
-%     E(\taui) &= \tau^* + \biasi
-% \end{align*}
-% with 
-% \begin{align*}
-%     \biasg &= n_1\inv\sumin\frac{\pi_i - \pihati}{1 - \pihati}\left[Y_{i1}(0) - \muhatoi -  \frac{\{\pi_i - \pihatzi\}\{1 - \pihati\}}{\{\pi_i - \pihati\}\{1 - \pihatzi\}}\{Y_{i0} - \muhatzi\}\right]\\
-%     \biasv &= n_1\inv\sum_{i=1}^n\frac{n}{n_0}\left(\pi_i - \frac{n_1}{n}\right)\left\{Y_{i1}(0) - Y_{i0}\right\}\\
-%     \biasc &= n_1\inv\sumin \frac{\pi_i - \phati}{1-\phati}\{Y_{i1}(0) - Y_{i0} - \mhati\} \\
-%     \biasi &= n_1\inv\sumin \frac{\pi_i - \pihati}{1-\pihati}\{Y_{i1}(0) - \muhatoi\}
-% \end{align*}
-% These bias terms can be rewritten in terms of covariances
-% \begin{align*}
-%     \biasg &= \frac{n}{n_1} \cov^*\left\{\frac{\pi_i - \pihati}{1 - \pihati}, Y_{i1}(0) - Y_{i0} - \muhatoi + \muhatzi\right\} + o(1)\\
-%     %\biasv &= n_1\inv\sum_{i=1}^n\frac{n}{n_0}\left(\pi_i - \frac{n_1}{n}\right)\left\{Y_{i1}(0) - Y_{i0}\right\}\\
-%     \biasc &= \frac{n}{n_1} \cov^*\left\{\frac{\pi_i - \phati}{1 - \phati}, Y_{i1}(0) - Y_{i0} - \mhati \right\} + o(1) \\
-%     \biasi &= \frac{n}{n_1} \cov^*\left\{\frac{\pi_i - \pihati}{1 - \pihati}, Y_{i1}(0) - \muhatoi\right\} + o(1)\\
-% \end{align*}
-
-% {\color{red} [This result for $\biasg$ may not be correct -- it relies on the assumption that this thing is $o(1)$:
-% \begin{align*}
-%     \cov^*\left[\frac{\pi_i - \pihati}{1 - \pihati}, \frac{\{\pihati - \pihatzi\}\{1 - \pi_i\}}{\{\pi_i - \pihati\}\{1 - \pihatzi\}}\{Y_{i0} - \muhatzi\}\right],
-% \end{align*}
-% which I was at one time convinced of, but now am not so sure. At least we can say that this result is under the assumption that $Y_{i0}$ is not influential in the propensity score such that $\pihati \approx \pihatzi$. It's possible that we can have extended discussion under this scenario because/if we can state that under the scenario where $Y_{i0}$ itself is very influential for the propensity score, methods that ignore $Y_{i0}$ are unlikely to work. Like, does this make the parallel trends assumption conditional only on $\bX_i$ implausible?]}
-
-% Thus, we may state that even if neither the stable bias assumption or ignorability hold, the gDID estimator will improve (do no worse than) the bias of the ignorability estimator if 
-% \begin{align*}
-%     \left|\cov^*\left\{\frac{\pi_i - \pihati}{1 - \pihati}, Y_{i0} - \muhatzi\right\}\right| \leq \left|\cov^*\left\{\frac{\pi_i - \pihati}{1 - \pihati}, Y_{i1}(0) - \muhatoi\right\} \right|
-% \end{align*}
-
-% On the other hand, we can compare the bias of the gDID estimator to the bias of the conditional DID estimator. Let's suppose we can state a kind of Frisch-Waugh-Lovell type result such that 
-% \begin{align*}
-%     |\rho_g| &\leq |\rho_c|\\
-%     \left|\cov^*\left\{\frac{\pi_i - \pihati}{1 - \pihati}, Y_{i1}(0) - Y_{i0} - \muhatoi + \muhatzi\right\}\right| &\leq \left|\cov^*\left\{\frac{\pi_i - \phati}{1 - \phati}, Y_{i1}(0) - Y_{i0} - \muhatoi + \muhatzi\right\}\right|.
-% \end{align*}
-% This states that the deviations from the stable bias assumption $Y_{i1}(0) - Y_{i0} - \muhatoi + \muhatzi$ do not have larger covariance to the errors in the propensity score when using more information to estimate the propensity score ($\pihati$) rather than less $(\phati$). Then the gDID estimator will improve on current conditional DID estimators if (assuming without loss of generality $\rho_g, \rho_c > 0$)
-% \begin{align*}
-%     \cov^*\left\{\frac{\pi_i - \phati}{1 - \phati},  \muhatoi - \muhatzi - \mhati\right\} \geq \rho_g - \rho_c
-% \end{align*}
-% What does all of this mean? There is positive covariance between violations of the stable bias assumptions and errors in the propensity score ($\rho_g$, leading to bias in the gDID estimator), but this covariance is not as large as $\rho_c$if we had used a worse version of the propensity score that conditioned on only covariates $\bX_i$. Then the only way for the conditional DID estimator to be better than the gDID estimator is for the covariance between errors in the propensity score $\phati$ and improvements in the mean function estimation ($\muhatoi - \muhatzi - \mhati$) to have \textit{negative covariance} -- i.e., covariance in the opposite direction -- and for this negative correlation to be larger in magnitude than the improvements in the stable bias assumption we get from using a better propensity score. 
-
-% \subsection{Variance}
-
-% The variance of these estimators can be derived straightforwardly as
-% \begin{align*}
-%     \var(\taug) &= \frac{\left(\sumin \pi_i (1-\pi_i)\right)}{n_1^2} \left( \var_{\pitilde}\left\{Y_{i1}(1) - \muhatoi - Y_{i0} + \muhatzi\right\} + \var_{\pitilde}\left\{\frac{\pihati}{(1-\pihati)}\{Y_{i1}(0) - \muhatoi\} - \frac{\pihatzi}{(1-\pihatzi)}\{Y_{i0} - \muhatzi\}\right\} - \sigma_{10}\sg\right)\\
-%     \var(\tauc) &= \frac{\left(\sumin \pi_i (1-\pi_i)\right)}{n_1^2} \left( \var_{\pitilde}\left\{Y_{i1}(1) - Y_{i0} + \mhati\right\} + \var_{\pitilde}\left\{\frac{\phati}{(1-\phati)}\{Y_{i1}(0) - Y_{i0} - \mhati\}\right\} - \sigma_{10}\scd\right)\\
-%     \var(\taui) &= \frac{\left(\sumin \pi_i (1-\pi_i)\right)}{n_1^2} \left( \var_{\pitilde}\left\{Y_{i1}(1) - \muhatoi\right\} + \var_{\pitilde}\left\{\frac{\pihati}{(1-\pihati)}\{Y_{i1}(0) - \muhatoi\}\right\} - \sigma_{10}\si\right)\\
-% \end{align*}
-% where the cross-covariance terms $\sigma_{10}$ are inestimable and {\color{red} are given in the appendix}.
-
-
 \section{Extensions}\label{extensions-section}
 
 \subsection{Staggered adoption and group-time treatment effects} \label{staggered}
@@ -636,7 +552,7 @@ Traditional DiD and the parallel trends assumption have been engineered specific
 \begin{align*}
     \tau_{\text{ATE}} = E\{Y_{i1}(1) - Y_{i1}(0)\}.
 \end{align*}
-Similarly, in the example in Section \ref{section:real-data}, we examine the effect of health system affilliation on quality of care delivered by physician organizations (POs) to Medicare beneficiaries. POs that affiliate with health systems tend to be larger and tend to have fewer racial and ethnic minority beneficiaries. Policymakers may not be interested particularly in this subset of POs but may prefer to estimate effects of health system affiliation in all POs.
+Similarly, in the example in Section \ref{section:real-data}, we examine the effect of health system affiliation on quality of care delivered by physician organizations (POs) to Medicare beneficiaries. POs that affiliate with health systems tend to be larger and tend to have fewer racial and ethnic minority beneficiaries. Policymakers may not be interested particularly in this subset of POs but may prefer to estimate effects of health system affiliation in all POs.
 
 The assumptions needed to identify the ATE in the context of unmeasured confounding and the tools needed to estimate it are nearly identical as to the ATT, which we explored in detail above. The positivity assumption (Assumption \ref{asmp:positivity} must be updated to be a little stricter, requiring positive probability of being either treated or untreated for all covariate strata, and the stable bias assumption must also be updated:
 \begin{assumption}[Positivity, ATE]
@@ -875,11 +791,11 @@ Health systems, commonly known to be a group of affiliated health care providers
 
 We use Medicare Fee-for-service claims data from 2013-2018 to study the effect of health system affiliation on four measures of the quality of care received by Medicare beneficiaries. These four quality measures come from the Health Effectiveness Data and Information Set and are approved by the National Quality Forum. Health system affiliation was determined by examining the Medicare Provider Enrollment, Chain, and Ownership System and Internal Revenue Service Form 990 database. Beneficiaries were attributed to physician organizations (POs, identified by Tax Identification Numbers) at which they received the plurality of their primary care visits during the calendar year. 
 
-To estimate the effect of affiliating in year $t, t = 2015, 2016, 2017, 2018$ on outcomes in that same year, we let $A_j =1$ for POs who were first affiliated in year $t$ and $A_j = 0$ for POs who never affiliated during our study period. This is a clustered data setting (Section \ref{clustered-design}) because beneficiaries are clustered withiin POs and POs were the units affiliating with health systems. Beneficiaries were included in the analysis of year $t$ if they were eligible for the quality measure and were attributed to the same PO in each of the following years: $t - 2, t-1, t$. For each year $t$, we estimated \eqref{clustered-tau}, taking the outcome in year $t$ to be $Y_{ji1}$, and the outcome in year $t -1$ to be $Y_{ji0}$ for beneficiary $i$ in PO $j$.
+To estimate the effect of affiliating in year $t, t = 2015, 2016, 2017, 2018$ on outcomes in that same year, we let $A_j =1$ for POs who were first affiliated in year $t$ and $A_j = 0$ for POs who never affiliated during our study period. This is a clustered data setting (Section \ref{clustered-design}) because beneficiaries are clustered within POs and POs were the units affiliating with health systems. Beneficiaries were included in the analysis of year $t$ if they were eligible for the quality measure and were attributed to the same PO in each of the following years: $t - 2, t-1, t$. For each year $t$, we estimated \eqref{clustered-tau}, taking the outcome in year $t$ to be $Y_{ji1}$, and the outcome in year $t -1$ to be $Y_{ji0}$ for beneficiary $i$ in PO $j$.
 
 We adjusted for the following beneficiary-level characteristics: HCC risk score (a measure of health status), dual eligibility for Medicaid and Medicare (a measure of low income), social deprivation index (a measure of socioeconomic status in the beneficiary's community), age, race, place of residence (rural, urban, or small town), and an indicator of Medicare eligibility due to disability prior to aging into eligibility. In addition to these beneficiary-level covariates, we adjusted for PO-level aggregates of the same characteristics, as well as the following PO-level characteristics: number of attributed beneficiaries, number of physicians, and an indicator of including both primary care and specialists in the PO. To manage computation time, we subsampled within each affiliating and non-affiliating TIN, up to 1,000 beneficiaries in each affiliating TIN and up to 50 beneficiaries in each non-affiliating TIN. We used the multiplier bootstrap outlined in  Appendix \ref{app:bootstrap} for all standard errors. We also estimated aggregated effects, similar to \eqref{aggregated-effects}, combining the estimated effects across years of affiliation to arrive at a single affiliation effect.
 
-Aggregating across years, we estimate that affiliation has a sizable negative effect on breast cancer screening but smaller effects on the other outcomes. We estimate that the breast cancer screening rate is about 1.43 perecentage points lower in the year of affiliation than it would have been in the absence of affiliation (95\% CI [-2.43, -0.42]). We find that the naive ATT for affiliation (based on ignorability) in the year of affiliation is 3.71 percentage points (95\% CI [2.82, 4.61]), but in the year prior to affiliation, the ATT was even higher: 5.14 percentage points (95\% CI [3.88, 6.40]). For the other outcomes, we found smaller effects of -0.73 percentage points on adherence to diabetes medication, -0.06 percentage points on adherence to hypertension medication, and 0.36 percentage points on receipt of an eye exam among diabetes patients. More detailed results broken out by year of first affiliating with a health system are given in Figure \ref{real-data-fig}. Effects on breast cancer screening appear to have been stronger for POs who affiliated in 2015 and 2016.
+Aggregating across years, we estimate that affiliation has a sizable negative effect on breast cancer screening but smaller effects on the other outcomes. We estimate that the breast cancer screening rate is about 1.43 percentage points lower in the year of affiliation than it would have been in the absence of affiliation (95\% CI [-2.43, -0.42]). We find that the naive ATT for affiliation (based on ignorability) in the year of affiliation is 3.71 percentage points (95\% CI [2.82, 4.61]), but in the year prior to affiliation, the ATT was even higher: 5.14 percentage points (95\% CI [3.88, 6.40]). For the other outcomes, we found smaller effects of -0.73 percentage points on adherence to diabetes medication, -0.06 percentage points on adherence to hypertension medication, and 0.36 percentage points on receipt of an eye exam among diabetes patients. More detailed results broken out by year of first affiliating with a health system are given in Figure \ref{real-data-fig}. Effects on breast cancer screening appear to have been stronger for POs who affiliated in 2015 and 2016.
 
 \begin{figure}
 \begin{center}
@@ -900,182 +816,6 @@ On the other hand, the price of the stable bias assumption is a stronger positiv
 
 The connection between our estimator and typical ignorability estimators opens up a number of potentially interesting avenues for future research into potential violations of DICE's required assumptions. Another potential way of addressing positivity violations is to use targeted maximum likelihood \cite{van2006targeted, schuler2017targeted}, which has been shown previously to handle positivity violations well \cite{porter2011relative}, instead of our approach based on augmented inverse probability weighting. Also, violations of the stable bias assumption could potentially be evaluated by adapting methods for omitted variable bias of causal effects under ignorability \cite{chernozhukov2022long}. 
 
-% Consider that
-% \begin{align*}
-%     E\{\varhat(\tauhat) | N_1\} &= N_1\inv\sum_{j=1}^C E\left[A_j\left\{\sum_{i=1}^{n_j}\{Y_{ji}(1) - m_{ji}\} + n_j\mu_{\pi 1}\right\}^2 - (1-A_j)\left\{\sum_{i=1}^{n_j}\frac{e_{ji}\{Y_{ji}(0) - m_i\}}{1 - e_{ji}} - n_j\mu_{(1-\pi)0}\right\}^2 \right]\\
-%     &= \frac{\sum_{j=1}^C \pi_j}{N_1}\var_\pi\left[\sum_{i=1}^{n_j}\{Y_{ji}(1) - m_{ji}\}\right] + \frac{C -\sum_{j=1}^C \pi_j}{N_1}\var_{1-\pi}\left[\sum_{i=1}^{n_j}\frac{e_{ji}}{1-e_{ji}}\{Y_{ji}(0) - m_{ji}\}\right]
-% \end{align*}
-
-% \section{Leftover notes}
-% \subsection{Basic ignorability estimator for the ATT}
-% We start out by establishing the properties of a typical ignorability estimator and then turn to the debiased estimator \maria{[i think the debiased estimator is the same as what you are calling generalized DiD above, but perhaps need to choose one term and stick with it or at least say that the de-biased estimator is a generalized DiD estimator]}. We assume that an estimate of the propensity score $e_i$ and the mean function $m_i$ are available from separate sample or from cross-fitting \maria{[is this the same as sample splitting, which you use below?]} and are thus fixed from the standpoint of this analysis \maria{[define propensity score and mean function]}. We furthermore consider all of the data to be fixed besides the treatment indicator $A_i \sim \text{Bernoulli}(\pi_i)$, which is random, and the treatment probability $\pi_i$ is unrestricted -- it may depend on the potential outcomes and any covariates. 
-
-% We construct a doubly robust estimator of the ATT as follows:
-% \begin{align*}
-%     \tauhat &= N_1\inv \sumin \left\{ A_i Y_i - \frac{(1-A_i)e_iY_i + (A_i - e_i)m_i}{1-e_i}\right\}\\
-%     &= N_1\inv \sumin \left\{ A_i Y_i(1) - \frac{(1-A_i)e_iY_i(0) + (A_i - e_i)m_i}{1-e_i}\right\}
-% \end{align*}
-% We first establish the expected value and bias of the estimator. 
-% \begin{align*}
-%     E(\tauhat) &= E\left[N_1\inv \sumin \left\{ A_i Y_i(1) - \frac{(1-A_i)e_iY_i(0) + (A_i - e_i)m_i}{1-e_i}\right\}\right]\\
-%     &= E\left(N_1\inv \sumin \left[ A_i \{\tau_i +Y_i(0)\} - \frac{(1-A_i)e_iY_i(0) + (A_i - e_i)m_i}{1-e_i}\right]\right)\\
-%     &= N_1\inv \sumin \left[ \pi_i \{\tau_i +Y_i(0)\} - \frac{(1-\pi_i)e_iY_i(0) + (\pi_i - e_i)m_i}{1-e_i}\right]\\
-%     &= N_1\inv \sumin \pi_i\tau_i + N_1\inv\sumin \left\{\frac{\pi_i Y_i(0)(1-e_i) - (1-\pi_i)e_iY_i(0) - (\pi_i - e_i)m_i}{1-e_i}\right\}\\
-%     &= N_1\inv \sumin \pi_i\tau_i + N_1\inv\sumin \left\{\frac{\pi_i\{Y_i(0) - m_i\} - e_i\{Y_i(0) - m_i\}}{1-e_i} \right\}\\
-%     &= N_1\inv \sumin \pi_i\tau_i + N_1\inv\sumin \left\{\frac{(\pi_i - e_i)\{Y_i(0) - m_i\}}{1-e_i} \right\}\\
-%     &= \tau^* + \bbar
-% \end{align*}
-% where $\tau^* = N_1\inv \sumin \pi_i\tau_i$ is the 'expected ATT' and $\bbar = N_1\inv\sumin \left\{\frac{(\pi_i - e_i)\{Y_i(0) - m_i\}}{1-e_i} \right\}$ can be considered the bias term. The bias term can be further cha racterized in two ways. First, we can write
-% \begin{align*}
-%     \bbar &= \frac{N}{N_1}\left[N\inv\sumin\left(\frac{\pi_i}{1-e_i} - \frac{e_i}{1-e_i} \right) \times N\inv\sumin\{Y_i(0) - m_i\}  + \cov_1\left\{\frac{\pi_i}{1-e_i} - \frac{e_i}{1-e_i}, Y_i(0) - m_i\right\}\right]\\
-%     &= \frac{N}{N_1}\left\{\left(\text{average bias in the weights}\right) \times \left(\text{average bias in the mean function}\right) + \left(\text{covariance between the two biases}\right)\right\}.
-% \end{align*}
-% We can also bound the bias using the Cauchy-Schwarz inequality
-% \begin{align*}
-%     |\bbar| \leq \frac{N}{N_1}\sqrt{N\inv\sumin\left(\frac{\pi_i}{1-e_i} - \frac{e_i}{1-e_i} \right)^2 \times N\inv\sumin\left\{ Y_i(0) - m_i\right\}^2}
-% \end{align*}
-
-% Next, let's consider the variance of $\tauhat$.
-% \begin{align*}
-%     \var(\tauhat) &= \var\left[N_1\inv \sumin \left\{ A_i Y_i(1) - \frac{(1-A_i)e_iY_i(0) + (A_i - e_i)m_i}{1-e_i}\right\}\right]\\
-%     &= \var\left[ \sumin  A_i \left\{\frac{(1-e_i)Y_i(1) + e_iY_i(0) - m_i}{N_1(1-e_i)}\right\}\right].
-% \end{align*}
-% The other terms drop out because they are constant (since they do not depend on $A_i$, the only source of randomness). By the result in \cite{rambachan2020design}, we have that this variance can be written as
-% \begin{align*}
-%     \var(\tauhat) &= \left(\sumin \pi_i (1-\pi_i)\right)\var_{\pitilde}\left\{\frac{(1-e_i)Y_i(1) + e_iY_i(0) - m_i}{N_1(1-e_i)}\right\}\\
-%     &= \left(\sumin \pi_i (1-\pi_i)\right)\var_{\pitilde}\left\{N_1\inv\{Y_i(1) - m_i\} + \frac{e_i}{N_1(1-e_i)}\{Y_i(0) - m_i\}\right\}
-% \end{align*}
-% where $\var_{\pitilde}(x) = \frac{\sumin(\pitilde_i\left\{x_i - E_\pitilde(x_i)\right\}\mr{^2}}{\sumin \pitilde_i}$ and $E_\pitilde(x_i) = \frac{\sumin\pitilde_i x_i}{\sumin \pitilde_i}$ and $\pitilde_i = \pi_i(1-\pi_i)$.
-
-% This can be rewritten as:
-% \begin{align*}
-%     \var_{\pitilde}\left\{N_1\inv\{Y_i(1) - m_i\} + \frac{e_i}{N_1(1-e_i)}\{Y_i(0) - m_i\}\right\}    &= \frac{2}{N_1^2}\left(\var_{\pitilde}\{Y_i(1) - m_i\} + \var_{\pitilde}\left[\frac{e_i}{(1-e_i)}\{Y_i(0) - m_i\}\right] - \right.\\
-%     &\qquad \left.\frac{1}{2}\var_{\pitilde}\left\{Y_i(1) - m_i - \frac{e_i}{1-e_i}\{Y_i(0) - m_i\}\right\}  \right)
-% \end{align*}
-
-% We want to bound the true variance with something we can estimate from the data. We propose to use
-% \begin{align*}
-%     \varhat(\tauhat) &= %N_1 \inv \sumin \left[\left\{ A_i Y_i(1) - \frac{(1-A_i)e_iY_i(0) + (A_i - e_i)m_i}{1-e_i}\right\} - \tauhat\right]^2\\
-%     %&= N_1 \inv \sumin \left[\left\{ A_i Y_i(1) - \frac{(1-A_i)e_iY_i(0) + (A_i - e_i)m_i}{1-e_i}\right\} - \tau^* - \bbar \right]^2\\
-%     N_1^{-2} \sumin \left[ A_i \{Y_i(1) - m_i - \mu_1\}\right]^2 - \mr{\text{should this be +}} N_1^{-2} \sumin \left[(1-A_i)\frac{e_i}{1-e_i}\{Y_i(0) - m_i - \mu_0\}\right]^2
-% \end{align*}
-% for $\mu_1 = N_1 \inv \sumin \pi_i\{Y_i(1) - m_i\}$ and $\mu_0 = N_1 \inv \sumin (1-\pi_i\mr{\text{should this be} A_i?})\frac{e_i}{1-e_i}\{Y_i(0) - m_i\}$. It is straightforward to see that 
-% \begin{align*}
-%     E\{\varhat(\tauhat)\} = \frac{\pibar}{N_1}\var_{\pi}\{Y_i(1) - m_i\} + \frac{(1-\pibar)}{N_1}\var_{1-\pi}\left[\frac{e_i\{Y_i(0) - m_i\}}{1-e_i}\right]
-% \end{align*}
-% for $\pibar = N_1\inv\sumin\pi_i$. If we assume that $\pibar \rightarrow \pi^*$ as $n \rightarrow \infty$, we can show that this variance bounds the true variance, following arguments in \cite{rambachan2020design} and elsewhere.
-
-% % We can rewrite the expected value $E(\tauhat) = \tau^* + \bbar$ as 
-% % \begin{align*}
-% %     \tau^* + \bbar &= N_1\inv\sumin \pi_i \{Y_i(1) - m_i\} - N_1\inv\sumin \frac{(1-\pi)e_i}{1-e_i} \{Y_i(0) - m_i\}\\
-% %     &= \mu_{\pi 1} - \mu_{(1-\pi) 0}.
-% % \end{align*}
-% % This allows to establish the expected value of the variance estimator
-% % \begin{align*}
-% %     E\{\varhat(\tauhat)\} &= 
-% %     N_1 \inv \sumin 
-% %         E\left(
-% %             \left[ 
-% %                 A_i \{Y_i(1) - m_i - Z_1\}  - \left\{
-% %                     (1-A_i)\left[
-% %                         \frac{e_i}{1-e_i}\{Y_i(0) - m_i\} - Z_0
-% %                         \right]
-% %                     \right\} - (1-A_i)Z_1 + A_iZ_0
-% %                 \right]^2
-% %             \right)
-% %         \\
-% %     &= N_1 \inv \sumin E\left( A_i \{Y_i(1) - m_i - Z_1\}\right)^2 + E\left\{(1-A_i)\frac{e_i}{1-e_i}\{Y_i(0) - m_i - Z_0\}\right\}^2 + E\{(1-A_i)Z_1^2\} + E(A_iZ_0^2) +\\
-% %     &\qquad 2E\left(A_i \{Y_i(1) - m_i - Z_1\}Z_0\right) + 2E\left[(1-A_i)\frac{e_i}{1-e_i} \{Y_i(0) - m_i - Z_0\}Z_1\right).
-% % \end{align*}
-% % This should come out to be something like
-% % \begin{align*}
-% %     \varhat(\tauhat) = \frac{\sumin \pi_i}{N_1}\var_{\pi}\{Y_i(1) - m_i\} + \frac{\sumin (1-\pi_i)}{N_1}\var_{1-\pi}\left[\frac{e_i\{Y_i(0) - m_i\}}{1-e_i}\right]
-% % \end{align*}
-
-% % We should then be able to use these two terms to bound the true variance. 
-
-% \subsection{Extension to diff-in-diff and de-biasing}
-% In many settings, previous versions of $Y_i$ are available prior to treatment $A_i$. We may now distinguish between $Y_{i1}$, which is measured after treatment, and $Y_{i0}$, which is measured before treatment. 
-
-% We may define the ignorability estimator for $Y_{i1}$ using the ignorability approach outlined in the previous section. Define the ignorability estimator for $Y_{i1}$ as follows:
-% \begin{align*}
-%    \tauhat_1^{\text{naive}} &= N_1\inv\sumin A_i Y_{i1} -  \frac{(1 - A_i)e_{i1} Y_{i1} + (A_i - e_{i1})m_{i1}}{1 - e_{i1}}
-% \end{align*}
-% where $m_{i1}$ is an estimate of the mean function of $Y_{i1}$ among the untreated conditional on all of the information available pre-treatment, including potentially $Y_{i0}$, and $e_{i1}$ is similarly defined as the propensity score and may depend on $Y_{i0}$. As above, we assume that sample splitting is used so that $m_{i1}, e_{i1}$ are independent of $\{A_i\}_{i=1, ..., n}$. [We can add a section which doesn't use sample splitting but instead uses the influence function of a parametric model fit to all the data...]
-
-% This estimator is naive in the sense that it assumes that the bias of this estimator is small. Recall that the bias is
-% \begin{align*}
-%     \bbar &= \frac{N}{N_1}\left[N\inv\sumin\left(\frac{\pi_i}{1-e_{i1}} - \frac{e_{i1}}{1-e_{i1}} \right) \times N\inv\sumin\{Y_{i1}(0) - m_{i1}\}  + \cov_1\left\{\frac{\pi_i}{1-e_{i1}} - \frac{e_{i1}}{1-e_{i1}}, Y_{i1}(0) - m_{i1}\right\}\right]\\
-%     &= \frac{N}{N_1}\left\{\left(\text{average bias in the weights}\right) \times \left(\text{average bias in the mean function}\right) + \left(\text{covariance between the two biases}\right)\right\}.
-% \end{align*}
-% If all confounders are not available for analysis, there may be substantial biases in both the $e_{i1}/(1-e_{i1})$ and the mean function $m_{i1}$, which will lead to substantial bias in $\tauhat_1^{\text{naive}}$.
-
-% Our proposal is to de-bias this estimator using the information on $Y_{i0}$:
-% \begin{align*}
-%    \tauhat &= \tauhat_1^{\text{naive}} - \tauhat_0^{\text{naive}}\\
-%    &= N_1\inv\sumin A_i Y_{i1} -  \frac{(1 - A_i)e_{i1} Y_{i1} + (A_i - e_{i1})m_{i1}}{1 - e_{i1}} - A_iY_{i0} + \frac{(1 - A_i)e_{i0}Y_{i0} + (A_i - e_{i0})m_{i0}}{1 - e_{i0}}
-% \end{align*}
-% where $e_{i0}, m_{i0}$ are the propensity score for $A_i$ and mean function in the untreated group for $Y_{i0}$ estimated with the information available prior to the measurement of $Y_{i0}$. Under a no-anticipation assumption, we have that $Y_{i0}(1) = Y_{i0}(0) = Y_{i0}$. 
-
-% It's straightforward to show using the arguments from the previous section that
-% \begin{align*}
-%     E(\tauhat) = N_1\inv\sumin \tau_{i1} + N_1\inv\sumin\left[\frac{(\pi_i - e_{i1})\{Y_{i1}(0) - m_{i1}\}}{1 - e_{i1}} -  \frac{(\pi_i - e_{i0})\{Y_{i0} - m_{i0}\}}{1 - e_{i0}}\right]
-% \end{align*}
-
-
-% Extending the results from the previous section, the variance can be written
-% \begin{align*}
-%     \var(\tauhat) &= \var\left( N_1\inv\sumin A_i\left\{Y_{i1}(1) + \frac{e_{i1}Y_{i1}(0)}{1-e_{i1}} - \frac{m_{i1}}{1-e_{i1}} - Y_{i0} + \frac{e_{i0}}{1-e_{i0}}Y_{i0} - \frac{m_{i0}}{1-e_{i0}} \right\} \right)\\
-%     &= N_1^{-2}\left(\sumin \pi_i (1-\pi_i)\right)\var_{\pitilde}\left\{\{Y_{i1}(1) - m_{i1} - Y_{i0} + m_{i0}\} + \frac{e_{i1}}{(1-e_{i1})}\{Y_{i1}(0) - m_{i1}\} - \frac{e_{i0}}{(1-e_{i0})}\{Y_{i0} - m_{i0}\}\right\}\\
-%     &= N_1^{-2}\left(\sumin \pi_i (1-\pi_i)\right) \left( \sigma_1 + \sigma_0 - \sigma_{10}\right)
-% \end{align*}
-% for
-% \begin{align*}
-%     \sigma_1 &= \var_{\pitilde}\left\{Y_{i1}(1) - m_{i1} - Y_{i0} + m_{i0}\right\}\\
-%     \sigma_0 &= \var_{\pitilde}\left\{\frac{e_{i1}}{(1-e_{i1})}\{Y_{i1}(0) - m_{i1}\} - \frac{e_{i0}}{(1-e_{i0})}\{Y_{i0} - m_{i0}\}\right\}\\
-%     \sigma_{10} &= \var_{\pitilde}\left(\left\{Y_{i1}(1) - m_{i1} - Y_{i0} + m_{i0}\right\}- \left[\frac{e_{i1}}{(1-e_{i1})}\{Y_{i1}(0) - m_{i1}\} - \frac{e_{i0}}{(1-e_{i0})}\{Y_{i0} - m_{i0}\}\right]\right)
-% \end{align*}
-
-% \paragraph{Alternative specifications} 
-% Traditional diff-in-diff and \cite{callaway2021difference} in particular simplify the definition of $\tauhat$ by taking $e_{it} = e_{i0} = e_i$ and estimating $d_i = m_{it} - m_{i0}$ directly, which yields a result that more closely matches the ignorability result from the previous section
-% \begin{align*}
-%     E(\tauhat) = N_1\inv\sumin \tau_{it} + N_1\inv\sumin\frac{(\pi_i - e_{i})\{Y_{i1}(0) - Y_{i0} - d_{i}\}}{1 - e_{i}}.
-% \end{align*}
-
-% Additionally, when there are many pre-period outcomes $\{Y_{it}\}_{t=-T, ..., 0}$, one could potentially use many or all of the pre-period outcomes in the de-biasing:
-% \begin{align*}
-%    \tauhat &= \tauhat_1^{\text{naive}} - \phi\left(\tauhat_{-T}^{\text{naive}}, \tauhat_{-T + 1}^{\text{naive}}, ..., \tauhat_0^{\text{naive}} \right)
-% \end{align*}
-% where $\phi(\cdot)$ could for example be a mean, or it could be linear in its arguments. 
-
-% \paragraph{Contextualizing the bias of the proposed estimator}
-
-% We may wish to compare the bias in the proposed estimator to the bias in, say, the diff-in-diff estimator of \cite{callaway2021difference}. Let's compare the bias term of the proposed estimator:
-% \begin{align*}
-%     \bbar = N_1\inv\sumin\left[\frac{(\pi_i - e_{i1})\{Y_{i1}(0) - m_{i1}\}}{1 - e_{i1}} -  \frac{(\pi_i - e_{i0})\{Y_{i0} - m_{i0}\}}{1 - e_{i0}}\right]
-% \end{align*}
-% with the bias term of the estimator in the style of \cite{callaway2021difference}:
-% \begin{align*}
-% \bbar_0 = N_1\inv\sumin\frac{(\pi_i - e_{i})\{Y_{i1}(0) - Y_{i0} - d_{i}\}}{1 - e_{i}}.
-% \end{align*}
-
-% We will consider two cases for simplicity. First, we consider the case when $e_{i0} \approx e_{i1}$. This will happen when the additional pre-period information available to $e_{i1}$ is not really informative for predicting the treatment assignment -- i.e., $Y_{i0}$ is approximately independent of treatment assignment conditional on all other covariates. 
-
-% In this case, the bias of the proposed estimator can be rewritten as
-% \begin{align*}
-%     \bbar \approx N_1\inv\sumin\frac{(\pi_i - e_{i0})\{Y_{i1}(0) - m_{i1} - Y_{i0} + m_{i0}\}}{1 - e_{i0}}, 
-% \end{align*}
-% and thus $\bbar$ and $\bbar_0$ differ only in the way they estimate $Y_{i1}(0) - Y_{i0}$. Our conjecture is that $Y_{i1}(0) - m_{i1} - Y_{i0} + m_{i0}$ will generally be smaller than $Y_{i1}(0) - Y_{i0} - d_{i}$ because $m_{i1}$ is able to use information about how $Y_{i0}$ relates to $Y_{i1}(0)$ that is unavailable to $d_i$. there is probably a better way to formalize this, but heuristically, $Y_{i0} - m_{i0}$ is a function of the observed data and thus should converge to 0 under minimal conditions. But if $Y_{i0}$ is important to control for confounding, then $Y_{i1}(0) - m_{i1}$ should converge to 0 in situations where $Y_{i1}(0) - Y_{i0} - d_i$ may not.
-
-% Second, we consider when $m_{i1} - m_{i0} \approx d_i$. This will happen when $Y_{i0}$ does not play a large role in predicting $Y_{i1}$ -- i.e., $E(Y_{i1} | A_i = 0, \bX_i, Y_{i0}) - E(Y_{i0} | A_i = 0, X_i) \approx E(Y_{i1} - Y_{i0} | A_i = 0, \bX_i)$, where $\bX_i$ collects any covariates (including previous pre-period outcomes) that can be used to predict both at time 0 and time 1. 
-
-% In this case, the bias of the proposed estimator can be rewritten as
-% \begin{align*}
-%     \bbar \approx N_1\inv\sumin \left[\frac{\pi_i - e_{i1}}{1-e_{i1}}\left\{Y_{i1}(0) - Y_{i0} - d_i\right\} + (Y_{i0} - m_{i0})\left(\frac{\pi_i - e_{i1}}{1 - e_{i1}} - \frac{\pi_i - e_{i0}}{1 - e_{i0}} \right)\right]
-% \end{align*}
-% The first term should be smaller than $\bbar_0$ because $\pi_i - e_{i1}$ should be smaller than $\pi_i - e_{i0}$ because $e_{i1}$ uses more information, and the second term may (?) be small because $Y_{i0} - m_{i0}$ is just a typical regression on the observed data, but this whole argument is not as strong as I'd like.
-
-%\input{simulations.tex}
 
 \bibliographystyle{plain}
 \bibliography{did-bib}
@@ -1088,7 +828,7 @@ The proof proceeds by showing that the proposed estimator falls into the class o
 \begin{assumption} We have the following\label{asmp:dgp-reg} for $t = 0,1$:
     \begin{enumerate}
         \item $\left(E|Y_{it}|^q\right)^{1/q} \leq C^*$.
-        \item $\left\{E|Y_{it} - \mu_t(\bW{_it-1})|^2\right\}^{1/2} > c$.
+        \item $\left\{E|Y_{it} - \mu_t(\bW_{it-1})|^2\right\}^{1/2} > c$.
         \item $\max E\left[\{Y_{it} - \mu_t(\bW_{it-1})\}^2 | \bW_{it-1}\right] \leq C$.
         \item $n\inv \sumin A_i \longrightarrow \iota$.
     \end{enumerate}
@@ -1217,7 +957,7 @@ Next, we restate the identifiability conditions (Assumptions \ref{asmp:consisten
     $P\left\{ p(\bWtilde_{j0}) < 1 - \epsilon\right\} = 1$ for some $\epsilon > 0$.
 \end{assumption}
 \begin{assumption}[Stable bias, clustered data setting]\label{stable-bias-cl}
-    \begin{align*}E\left[E\left\{Y_{ji1}(0) | \bV_{ji0}, A_i = 1\right\} - E\left\{Y_{ji1} | \bV_{ji0}, A_i = 0 \right\} | A_i = 1\right] = E\left[E\left\{Y_{ji0} | \bV_{ji-1}, A_i = 1\right\} - E\left\{Y_{ji0} | \bV_{ji-1}, A_i = 0\right\} | A_i = 1\right].\end{align*}
+    \begin{align*}E\left[E\left\{Y_{ji1}(0) | \bV_{ji0}, A_j = 1\right\} - E\left\{Y_{ji1} | \bV_{ji0}, A_j = 0 \right\} | A_j = 1\right] = E\left[E\left\{Y_{ji0} | \bV_{ji-1}, A_j = 1\right\} - E\left\{Y_{ji0} | \bV_{ji-1}, A_j = 0\right\} | A_j = 1\right].\end{align*}
 \end{assumption}
 These are mere extensions to the clustered data setting and do not introduce any notable additional complexity. 
 Next, define cluster-level versions of the outcomes and mean functions

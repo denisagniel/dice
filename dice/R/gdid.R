@@ -219,6 +219,11 @@ EstimateNuisanceFunctions <- function(outcome_tx_dat,
   number_per_cluster = as.numeric(table(X_dat$cluster_id))
 
   ### Create folds
+  # A NULL folds_seed would make set.seed() reseed from the clock, producing
+  # non-reproducible fold assignments; draw a concrete seed instead.
+  if (is.null(folds_seed)) {
+    folds_seed <- runif(1, 1, 2e6)
+  }
   old_seed <- if (exists(".Random.seed", envir = .GlobalEnv)) .Random.seed else NULL
   set.seed(folds_seed)
   folds_agg <- sample(outer_folds, length(clusters), replace = TRUE)

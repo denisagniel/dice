@@ -1,21 +1,40 @@
 #!/usr/bin/env Rscript
-# Simulation 3: Two-Way Fixed Effects with Group Structure
+# Simulation 3: Staggered adoption with unobserved individual heterogeneity
 #
-# Purpose: Show DICE handles unobserved heterogeneity (Reviewer 2 concern)
-# DGP: Y_{it}(0) = alpha_i + lambda_t + epsilon_{it}
-# Treatment: Groups 1-3 treated at t=0, groups 4-10 never treated
-# Selection: Treatment correlated with alpha_i (unobserved FE)
-# True ATT = tau (default 2)
+# Purpose: Show DICE handles staggered adoption when treatment selection depends
+# on an unobserved individual effect alpha_i (Reviewer 2's latent-heterogeneity
+# concern).
 #
-# This is the scenario where Callaway is DESIGNED to work (natural groups).
-# DICE should also work via symmetric conditioning on lagged outcomes.
-# DiD should work (parallel trends holds under additive FE).
-# Ignorability should FAIL (alpha_i is unobserved).
+# DGP (matches paper Section 3.3):
+#   n = 1000 units, T = 10 time periods (t = 1, ..., 10).
+#   Individual effect: alpha_i ~ N(0, sigma_alpha^2).
+#   Potential outcome under control: Y_{it}(0) = alpha_i + lambda_t + eps_{it},
+#     with common time trend lambda_t = 0.5 * t and eps_{it} ~ N(0, 1).
+#   Three adoption cohorts adopt at t = 5, 7, 9, plus a never-treated group.
+#   Selection: units with higher alpha_i are more likely to adopt earlier
+#     (a multinomial-logit selection model on alpha_i). The strength of the
+#     confounding from unobserved heterogeneity grows with sigma_alpha.
+#   True treatment effect: tau = 2 for all treated units in post-treatment
+#     periods (t >= adoption time), so the group-time ATT is 2 for every cohort.
+#
+# Because alpha_i is time-invariant, differencing removes it: standard DiD is
+# expected to perform well (parallel trends holds). Naive ignorability
+# estimators (Ign) that treat lagged outcomes as sufficient controls are
+# expected to be biased because alpha_i is unobserved. DICE applies the
+# stable-bias correction and should recover tau despite the latent heterogeneity.
+#
+# Estimation follows the group-time framework (paper Section 3.1): for each
+# adoption cohort we estimate the ATT at the adoption period using the
+# never-treated units as the comparison group, then aggregate across cohorts
+# with weights proportional to the number of treated units in each cohort
+# (the "average effect among the treated" weighting in the paper's eq. for
+# aggregated effects).
 #
 # Usage:
 #   Rscript scripts/run_sim3_twfe.R [n_reps] [sample_size] [sl_mode] [sigma_alpha]
 #
-# Defaults: 5 reps, n=1000, fast, sigma_alpha=1.5
+# Defaults: 5 reps, n=1000, fast SL, sigma_alpha=1.5.
+# Set sigma_alpha=0 to run all four heterogeneity levels {0.5, 1.0, 1.5, 2.5}.
 
 args <- commandArgs(trailingOnly = TRUE)
 n_reps <- ifelse(length(args) >= 1, as.integer(args[1]), 5)
@@ -31,16 +50,16 @@ library(sandwich)
 # Set working directory to project root
 if (Sys.getenv("SLURM_SUBMIT_DIR") != "") {
   setwd(Sys.getenv("SLURM_SUBMIT_DIR"))
-} else if (file.exists("gdid/R/gdid.R")) {
+} else if (file.exists("dice/R/gdid.R")) {
   # Already in project root
-} else if (file.exists("../gdid/R/gdid.R")) {
+} else if (file.exists("../dice/R/gdid.R")) {
   setwd("..")
 } else {
   stop("Cannot find project root. Run from the dice/ directory.")
 }
 
-source("gdid/R/gdid.R")
-source("gdid/R/sim_callaway_integration.R")
+source("dice/R/gdid.R")
+source("dice/R/sim_callaway_integration.R")
 
 if (sl_mode == "fast") {
   sl.libs <- "SL.glm"
@@ -48,73 +67,77 @@ if (sl_mode == "fast") {
   sl.libs <- c("SL.glm", "SL.ranger", "SL.gam")
 }
 
-cat(sprintf("=== Simulation 3 (TWFE): %d reps, n=%d, sigma_alpha=%.1f, SL=%s ===\n",
+# Adoption structure and true effect (paper Section 3.3)
+COHORTS <- c(5, 7, 9)   # adoption times
+N_PERIODS <- 10
+TAU <- 2                # true group-time ATT for every cohort/period
+
+cat(sprintf("=== Simulation 3 (staggered adoption): %d reps, n=%d, sigma_alpha=%.1f, SL=%s ===\n",
             n_reps, sample_size, sigma_alpha, sl_mode))
+
+expit <- function(x) exp(x) / (1 + exp(x))
 
 ################################################################################
 # DGP
 ################################################################################
 
-GenerateTWFEPopulation <- function(n_groups = 10,
-                                   units_per_group = 100,
-                                   n_treated_groups = 3,
-                                   sigma_alpha = 1.5,
-                                   sigma_lambda = 0.5,
-                                   tau = 2,
-                                   n_pre = 3,
-                                   n_post = 1) {
-  #' Generate a two-way fixed effects population
-  #'
-  #' Y_{it}(0) = alpha_g + lambda_t + epsilon_{it}
-  #' Y_{it}(1) = Y_{it}(0) + tau  (for post-period only)
-  #'
-  #' Selection: groups with higher alpha_g are more likely treated
-  #' Specifically: treated groups drawn from N(mu_high, sigma_alpha)
-  #'              control groups drawn from N(mu_low, sigma_alpha)
+#' Generate a staggered-adoption population with individual heterogeneity.
+#'
+#' Y_{it}(0) = alpha_i + 0.5 t + eps_{it}; treated units get +tau for t >= adopt.
+#' Adoption cohort is drawn from a multinomial-logit selection model on alpha_i
+#' so that higher alpha_i favors earlier adoption (and never-treated is the
+#' baseline category), making alpha_i an unobserved confounder.
+#'
+#' @return long-format tibble with columns id, time, Y, A, post, group, alpha.
+#'   `group` is the adoption time (5, 7, 9) or Inf for never-treated.
+GenerateStaggeredPopulation <- function(n = 1000,
+                                        sigma_alpha = 1.5,
+                                        tau = TAU,
+                                        cohorts = COHORTS,
+                                        n_periods = N_PERIODS,
+                                        lambda_slope = 0.5,
+                                        # selection coefficients on alpha_i for
+                                        # cohorts (earliest first); never-treated
+                                        # is the reference category (coef 0).
+                                        sel_coefs = c(1.5, 1.0, 0.5)) {
 
-  n_control_groups <- n_groups - n_treated_groups
-  n_total <- n_groups * units_per_group
-  n_periods <- n_pre + n_post
+  alpha <- rnorm(n, 0, sigma_alpha)
 
-  # Group fixed effects: treated groups have higher means
-  alpha_g <- c(
-    rnorm(n_treated_groups, mean = 1.0, sd = sigma_alpha),   # Treated groups
-    rnorm(n_control_groups, mean = -0.5, sd = sigma_alpha)   # Control groups
-  )
+  # Multinomial-logit selection on alpha_i. Categories, in order:
+  #   {adopt at cohorts[1], cohorts[2], cohorts[3], never-treated}.
+  # Linear predictors are sel_coefs * alpha for the adopting cohorts and 0 for
+  # never-treated, so larger alpha shifts mass toward earlier adoption.
+  eta <- cbind(outer(alpha, sel_coefs), 0)     # n x (K+1)
+  probs <- exp(eta) / rowSums(exp(eta))
+  cat_idx <- apply(probs, 1, function(p) sample.int(length(p), 1, prob = p))
 
-  # Time effects
-  lambda_t <- cumsum(c(0, rnorm(n_periods - 1, 0, sigma_lambda)))
+  group_levels <- c(cohorts, Inf)
+  group <- group_levels[cat_idx]
 
-  # Build panel
-  data <- expand.grid(
-    unit_in_group = 1:units_per_group,
-    group = 1:n_groups,
-    time = 1:n_periods
-  ) %>%
+  # Build the balanced panel. `alpha` and `group` are length-n vectors indexed
+  # by unit id; A, treated_now, and Y are then derived from the per-row columns.
+  panel <- expand.grid(id = 1:n, time = 1:n_periods) %>%
     as_tibble() %>%
+    arrange(id, time) %>%
     mutate(
-      id = (group - 1) * units_per_group + unit_in_group,
-      A = as.integer(group <= n_treated_groups),
-      alpha = alpha_g[group],
-      lambda = lambda_t[time],
-      epsilon = rnorm(n(), 0, 1),
-      # Potential outcome under control
-      Y0 = alpha + lambda + epsilon,
-      # Post indicator
-      post = as.integer(time > n_pre),
-      # Observed outcome
-      Y = ifelse(A == 1 & post == 1, Y0 + tau, Y0)
+      alpha = alpha[id],
+      group = group[id],
+      A = as.integer(is.finite(group)),          # ever-treated indicator
+      lambda = lambda_slope * time,
+      eps = rnorm(n()),
+      Y0 = alpha + lambda + eps,
+      treated_now = as.integer(A == 1 & time >= group),
+      Y = Y0 + tau * treated_now,
+      post = NA_integer_                          # cohort-specific; set later
     ) %>%
-    select(id, group, time, Y, A, post, alpha)
+    select(id, time, Y, A, post, group, alpha)
 
-  attr(data, "true_att") <- tau
-  attr(data, "alpha_g") <- alpha_g
-  attr(data, "lambda_t") <- lambda_t
-  data
+  attr(panel, "true_att") <- tau
+  panel
 }
 
 ################################################################################
-# Estimation functions
+# Estimation helpers
 ################################################################################
 
 ModProc <- function(mod) {
@@ -125,105 +148,116 @@ ModProc <- function(mod) {
          uci = estimate + 1.96 * sqrt(varest))
 }
 
-RunTWFEReplication <- function(pop_data, sample_size, sl.libs, tau) {
-  n_total <- length(unique(pop_data$id))
+#' Estimate cohort-specific adoption-period ATTs (DiD, DICE, Ign, Callaway).
+#'
+#' Restricts to the treated cohort (adopting at time g) plus the never-treated
+#' units, over periods 1..g, with the adoption period g as the single post
+#' period. Returns one row per estimator for this cohort.
+EstimateCohort <- function(pop, g, sl.libs) {
+  sub <- pop %>%
+    filter(group == g | is.infinite(group)) %>%
+    filter(time <= g) %>%
+    mutate(A = as.integer(group == g),
+           post = as.integer(time == g)) %>%
+    select(id, time, Y, A, post)
 
-  # Sample units (maintaining group structure)
-  sampled_ids <- sample(unique(pop_data$id), sample_size, replace = FALSE)
-  samp <- pop_data %>% filter(id %in% sampled_ids)
+  n_treated <- sub %>% filter(time == g, A == 1) %>% nrow()
 
-  n_pre <- max(samp$time[samp$post == 0])
-  post_period <- n_pre + 1
+  # --- DiD: 2-period difference (adoption period vs last pre-period) ---
+  did_res <- tryCatch({
+    dd <- sub %>%
+      filter(time %in% c(g - 1, g)) %>%
+      arrange(id, time) %>%
+      group_by(id) %>%
+      mutate(dY = Y - lag(Y)) %>%
+      ungroup() %>%
+      filter(time == g)
+    ModProc(lm(dY ~ A, dd)) %>% mutate(estimator = "DiD")
+  }, error = function(e) tibble(estimator = "DiD", estimate = NA_real_,
+                                varest = NA_real_, lci = NA_real_, uci = NA_real_))
 
-  # --- DiD and gDiD ---
-  # Compute first and second differences at the POST period
-  diff_data <- samp %>%
-    filter(time >= (n_pre - 1)) %>%
-    arrange(id, time) %>%
-    group_by(id) %>%
-    mutate(dY = Y - lag(Y), d2Y = dY - lag(dY)) %>%
-    ungroup()
+  # --- DICE (gIgn) and Ign: condition on lagged outcomes ---
+  dice_row <- function(number_lags, suffix) {
+    tryCatch({
+      proc <- GDiD.DataProcess(sub, id_var = "id",
+                               outcome_var = "Y", treatment_var = "A",
+                               time_varying_vars = "Y", time_invariant_vars = NULL,
+                               periods_post = 1, number_bias_estimates = 1,
+                               number_lags = number_lags)
+      res <- proc %>%
+        GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
+        OutputEstimates(bias_weights = 1) %>%
+        .$res %>%
+        filter(estimator %in% c("gIgn", "Ign")) %>%
+        mutate(estimator = paste0(estimator, suffix))
+      res
+    }, error = function(e) tibble(estimator = paste0(c("gIgn", "Ign"), suffix),
+                                  estimate = NA_real_, varest = NA_real_,
+                                  lci = NA_real_, uci = NA_real_))
+  }
+  dice1 <- dice_row(1, "-lag1")
+  dice2 <- dice_row(2, "-lag2")
 
-  did_data <- diff_data %>% filter(time == post_period)  # dY = Y_post - Y_pre
-  gdid_data <- diff_data %>% filter(time == post_period) # d2Y = (Y_post - Y_pre) - (Y_pre - Y_pre-1)
-
-  did.res <- ModProc(lm(dY ~ A, did_data)) %>% mutate(estimator = "DiD")
-  gdid.res <- tryCatch(
-    ModProc(lm(d2Y ~ A, gdid_data)) %>% mutate(estimator = "gDiD"),
-    error = function(e) tibble(estimator = "gDiD", estimate = NA_real_,
-                                varest = NA_real_, lci = NA_real_, uci = NA_real_)
-  )
-
-  # --- DICE (gIgn) ---
-  # Need long-format data with Y, time, id, A, post
-  dice_data <- samp %>% select(id, time, Y, A, post)
-
-  # DICE with 1 lag
-  dice.res1 <- tryCatch({
-    proc1 <- GDiD.DataProcess(dice_data, id_var = "id",
-                              outcome_var = "Y", treatment_var = "A",
-                              time_varying_vars = "Y", time_invariant_vars = NULL,
-                              periods_post = 1, number_bias_estimates = 1, number_lags = 1)
-    # proc1 already contains only sampled units (dice_data is pre-filtered)
-    proc1 %>%
-      GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
-      OutputEstimates(bias_weights = 1) %>%
-      .$res %>%
-      mutate(estimator = paste0(estimator, "-lag1"))
-  }, error = function(e) {
-    tibble(estimator = "ERROR-lag1", estimate = NA_real_,
-           varest = NA_real_, lci = NA_real_, uci = NA_real_)
-  })
-
-  # DICE with 2 lags (if enough pre-periods)
-  dice.res2 <- tryCatch({
-    proc2 <- GDiD.DataProcess(dice_data, id_var = "id",
-                              outcome_var = "Y", treatment_var = "A",
-                              time_varying_vars = "Y", time_invariant_vars = NULL,
-                              periods_post = 1, number_bias_estimates = 1, number_lags = 2)
-    proc2 %>%
-      GenerateEIFs(sl_lib = sl.libs, outer_folds = 2, sl_folds = 2) %>%
-      OutputEstimates(bias_weights = 1) %>%
-      .$res %>%
-      mutate(estimator = paste0(estimator, "-lag2"))
-  }, error = function(e) {
-    tibble(estimator = "ERROR-lag2", estimate = NA_real_,
-           varest = NA_real_, lci = NA_real_, uci = NA_real_)
-  })
-
-  # --- Callaway (group-level) ---
-  # This is where Callaway should shine: natural groups
-  treated_groups <- sort(unique(samp$group[samp$A == 1]))
-  control_groups <- sort(unique(samp$group[samp$A == 0]))
-  pre_periods <- 1:n_pre
-
-  callaway.res <- tryCatch({
+  # --- Callaway: natural groups (this cohort vs never-treated) ---
+  callaway_res <- tryCatch({
+    cdat <- pop %>%
+      filter(group == g | is.infinite(group)) %>%
+      filter(time <= g) %>%
+      mutate(group_id = if_else(group == g, as.integer(g), 0L),
+             cluster_id = id) %>%
+      select(id, cluster_id, time, Y, A, group = group_id)
     CallawaySimulation3(
-      data = samp %>% mutate(cluster_id = id),
-      treated_groups = treated_groups,
-      comparison_groups = control_groups,
-      pre_periods = pre_periods,
-      post_period = post_period,
-      thresholds = c(1.0, 2.0),  # Wider thresholds for group-level
+      data = cdat,
+      treated_groups = as.integer(g),
+      comparison_groups = 0L,
+      pre_periods = 1:(g - 1),
+      post_period = g,
+      thresholds = c(1.0, 2.0),
       bootstrap = FALSE
     ) %>%
       transmute(estimator, estimate, varest = variance_estimate, lci, uci)
-  }, error = function(e) {
-    tibble(estimator = "Callaway-ERROR", estimate = NA_real_,
-           varest = NA_real_, lci = NA_real_, uci = NA_real_)
-  })
+  }, error = function(e) tibble(estimator = "Callaway-ERROR", estimate = NA_real_,
+                                varest = NA_real_, lci = NA_real_, uci = NA_real_))
 
-  # Combine all results
-  bind_rows(did.res, gdid.res, dice.res1, dice.res2, callaway.res) %>%
-    select(-any_of("weights"))
+  bind_rows(did_res, dice1, dice2, callaway_res) %>%
+    mutate(cohort = g, n_treated = n_treated)
+}
+
+#' Aggregate cohort-specific estimates into a single ATT per estimator.
+#'
+#' Point estimate: weighted mean across cohorts with weights proportional to the
+#' number of treated units (the "average effect among the treated" aggregation).
+#' Variance: sum_g w_g^2 varest_g. This treats cohorts as independent given the
+#' large shared never-treated comparison pool; it ignores the (positive)
+#' covariance induced by the shared controls, so the aggregate CI is a
+#' first-order approximation. Monte Carlo coverage below reflects any resulting
+#' miscalibration directly.
+AggregateCohorts <- function(cohort_res) {
+  cohort_res %>%
+    filter(!grepl("ERROR", estimator)) %>%
+    group_by(estimator) %>%
+    summarize(
+      w = list(n_treated / sum(n_treated)),
+      estimate = sum((n_treated / sum(n_treated)) * estimate),
+      varest = sum((n_treated / sum(n_treated))^2 * varest),
+      .groups = "drop"
+    ) %>%
+    mutate(
+      lci = estimate - 1.96 * sqrt(varest),
+      uci = estimate + 1.96 * sqrt(varest)
+    ) %>%
+    select(estimator, estimate, varest, lci, uci)
+}
+
+RunStaggeredReplication <- function(pop, sl.libs) {
+  cohort_res <- map(COHORTS, ~EstimateCohort(pop, .x, sl.libs)) %>% bind_rows()
+  AggregateCohorts(cohort_res)
 }
 
 ################################################################################
 # Main simulation loop
 ################################################################################
 
-# Generate scenarios with different sigma_alpha values
-# Higher sigma_alpha = more group heterogeneity = harder for methods without groups
 scenarios <- tibble(
   sigma_alpha = c(0.5, 1.0, 1.5, 2.5),
   label = c("Low heterogeneity (0.5)",
@@ -232,13 +266,11 @@ scenarios <- tibble(
             "Very high heterogeneity (2.5)")
 )
 
-# If sigma_alpha specified via CLI and matches a scenario, use only that
-# Use sigma_alpha=0 to run ALL scenarios
+# If a specific sigma_alpha is requested (and matches a scenario), run only that.
+# Use sigma_alpha=0 to run ALL scenarios.
 if (sigma_alpha > 0 && sigma_alpha %in% scenarios$sigma_alpha) {
   scenarios <- scenarios %>% filter(sigma_alpha == !!sigma_alpha)
 }
-
-tau <- 2  # True treatment effect
 
 all_results <- list()
 idx <- 1
@@ -247,30 +279,20 @@ for (s in 1:nrow(scenarios)) {
   sc <- scenarios[s, ]
   cat(sprintf("\n--- %s ---\n", sc$label))
 
-  set.seed(42 + seed_offset + s * 100)
-  pop_data <- GenerateTWFEPopulation(
-    n_groups = 10,
-    units_per_group = 200,  # 2000 total for superpopulation sampling
-    n_treated_groups = 3,
-    sigma_alpha = sc$sigma_alpha,
-    tau = tau,
-    n_pre = 3,
-    n_post = 1
-  )
-
-  cat(sprintf("  Population: %d units, %d groups\n",
-              length(unique(pop_data$id)), length(unique(pop_data$group))))
-  cat(sprintf("  Group alphas: treated=[%.2f,%.2f,%.2f], control=[%.2f,...,%.2f]\n",
-              attr(pop_data, "alpha_g")[1], attr(pop_data, "alpha_g")[2],
-              attr(pop_data, "alpha_g")[3], attr(pop_data, "alpha_g")[4],
-              attr(pop_data, "alpha_g")[10]))
-
   for (rep in 1:n_reps) {
+    # Fresh draw of the population each replication: individual effects,
+    # cohort selection, and noise are all redrawn.
+    set.seed(20260709 + seed_offset + s * 100000 + rep)
+    pop <- GenerateStaggeredPopulation(n = sample_size,
+                                       sigma_alpha = sc$sigma_alpha,
+                                       tau = TAU)
+
     res <- tryCatch(
-      RunTWFEReplication(pop_data, sample_size, sl.libs, tau),
+      RunStaggeredReplication(pop, sl.libs),
       error = function(e) {
         cat(sprintf("  Rep %d ERROR: %s\n", rep, conditionMessage(e)))
-        tibble(estimator = "FULL_ERROR", estimate = NA_real_)
+        tibble(estimator = "FULL_ERROR", estimate = NA_real_,
+               varest = NA_real_, lci = NA_real_, uci = NA_real_)
       }
     )
     all_results[[idx]] <- res %>%
@@ -280,7 +302,6 @@ for (s in 1:nrow(scenarios)) {
   }
 }
 
-# Combine and summarize
 final_results <- bind_rows(all_results)
 
 summary_results <- final_results %>%
@@ -288,10 +309,10 @@ summary_results <- final_results %>%
   group_by(scenario, estimator) %>%
   summarize(
     mean_est = mean(estimate, na.rm = TRUE),
-    bias = mean(estimate, na.rm = TRUE) - tau,
-    rmse = sqrt(mean((estimate - tau)^2, na.rm = TRUE)),
+    bias = mean(estimate, na.rm = TRUE) - TAU,
+    rmse = sqrt(mean((estimate - TAU)^2, na.rm = TRUE)),
     sd = sd(estimate, na.rm = TRUE),
-    coverage = mean(lci < tau & uci > tau, na.rm = TRUE),
+    coverage = mean(lci < TAU & uci > TAU, na.rm = TRUE),
     n_reps = sum(!is.na(estimate)),
     .groups = "drop"
   )

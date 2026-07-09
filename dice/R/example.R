@@ -1,5 +1,11 @@
-setwd("~/GDiD/gdid/R")
-source("gdid.R")
+# Demonstration script. Run from the project root (the dice/ repository).
+if (file.exists("dice/R/gdid.R")) {
+  source("dice/R/gdid.R")
+} else if (file.exists("gdid.R")) {
+  source("gdid.R")   # when run from within dice/R/
+} else {
+  stop("Cannot find gdid.R. Run from the project root or from dice/R/.")
+}
 library(dtplyr)
 library(tidyverse)
 
