@@ -34,16 +34,16 @@ library(sandwich)
 # Set working directory to project root
 if (Sys.getenv("SLURM_SUBMIT_DIR") != "") {
   setwd(Sys.getenv("SLURM_SUBMIT_DIR"))
-} else if (file.exists("gdid/R/gdid.R")) {
+} else if (file.exists("dice/R/gdid.R")) {
   # Already in project root
-} else if (file.exists("../gdid/R/gdid.R")) {
+} else if (file.exists("../dice/R/gdid.R")) {
   setwd("..")
 } else {
   stop("Cannot find project root. Run from the dice/ directory.")
 }
 
-source("gdid/R/gdid.R")
-source("gdid/R/sim_callaway_integration.R")
+source("dice/R/gdid.R")
+source("dice/R/sim_callaway_integration.R")
 source("scripts/att.R")
 
 expit <- function(x) exp(x) / (1 + exp(x))
@@ -120,13 +120,16 @@ dat.nl <- GenerateData(Y_nl, Z, A_nl)
 process_csa <- function(dat) {
   all_data <- dat %>% mutate(post = ifelse(time >= 4, 1, 0))
 
+  # Observed covariates are X2, X3, X4; X1 (the strongest confounder) is omitted,
+  # matching the paper's Simulation 1 design.
+  observed_covars <- c("X2", "X3", "X4")
   proc1 <- GDiD.DataProcess(all_data, id_var = "id", outcome_var = "Y",
                              treatment_var = "A", time_varying_vars = "Y",
-                             time_invariant_vars = sprintf("X%s", 1:3),
+                             time_invariant_vars = observed_covars,
                              periods_post = 1, number_bias_estimates = 1, number_lags = 1)
   proc2 <- GDiD.DataProcess(all_data, id_var = "id", outcome_var = "Y",
                              treatment_var = "A", time_varying_vars = "Y",
-                             time_invariant_vars = sprintf("X%s", 1:3),
+                             time_invariant_vars = observed_covars,
                              periods_post = 1, number_bias_estimates = 1, number_lags = 2)
 
   # DiD data: first and second differences at time=4
@@ -179,7 +182,7 @@ RunCSAReplication <- function(processed, model_name, sample_size) {
   # cDiD (doubly-robust ATT on first differences, conditioning on X[1-3])
   cdid.samp <- processed$cdid_dat %>% filter(id %in% ROWS)
   cdid.res <- tryCatch({
-    att(cdid.samp$dY, cdid.samp$A, select(cdid.samp, matches("X[1-3]")), sl.lib = sl.libs) %>%
+    att(cdid.samp$dY, cdid.samp$A, select(cdid.samp, matches("X[2-4]")), sl.lib = sl.libs) %>%
       .$res %>% select(estimate = est, varest = se, lci = ci.ll, uci = ci.ul) %>%
       mutate(varest = varest^2) %>% slice(3) %>% mutate(estimator = "cDiD.x")
   }, error = function(e) tibble(estimator = "cDiD.x", estimate = NA_real_,

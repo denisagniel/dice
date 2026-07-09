@@ -1,11 +1,11 @@
 # Callaway Integration for DICE Simulations
 #
-# This script provides functions to add Callaway estimators to the existing
-# simulation pipeline (simulations.R / csasims.R).
+# This script provides functions to add Callaway estimators to the
+# simulation pipeline (scripts/run_sim1_csa.R, run_sim2.R, run_sim3_twfe.R).
 #
 # For Simulation 2 (unit-level, no groups): uses Callaway.UnitLevel (tau_mr)
 # For Simulation 1 (CSA, with covariates): uses group-level Callaway.Estimate
-# For Simulation 3 (TWFE, with groups): uses group-level Callaway.Estimate
+# For Simulation 3 (staggered adoption, natural cohorts): uses group-level Callaway.Estimate
 
 # Source callaway files from same directory
 # When sourcing this file, ensure working directory is project root
@@ -13,9 +13,9 @@
 local({
   # Try multiple path strategies
   paths_to_try <- c(
-    "gdid/R/callaway.R",      # from project root
-    "R/callaway.R",           # from gdid/
-    "callaway.R"              # from gdid/R/
+    "dice/R/callaway.R",      # from project root
+    "R/callaway.R",           # from dice/
+    "callaway.R"              # from dice/R/
   )
   for (p in paths_to_try) {
     if (file.exists(p)) {

@@ -1,0 +1,268 @@
+% Extracted from paper_source/main.tex on 2026-07-09 (audit remediation).
+% These blocks were already commented out (never compiled). Preserved here
+% verbatim for reference; removed from main.tex to de-clutter the source.
+% Recover from git history if needed.
+
+% ===== BLOCK 1: 'Characterizing bias and variance' (was main.tex lines 429-512) =====
+
+
+
+% \section{Characterizing bias and variance}
+
+% In this section, we characterize the bias and variance of generalized DID estimators, as well as traditional ignorability and DID estimators. Because each of these estimators makes different assumptions about the data-generating mechanism, we analyze them in the design-based setting \cite{rambachan2020design}, which puts no restrictions on either the distribution of the outcome nor on the assignment of treatment. Specifically, this analysis considers the treatment indicators $A_i$ to be random but all other observed data and counterfactuals to be fixed. We assume that the treatment assignments are independently generated as 
+% \begin{align*}
+%     A_i \sim \text{Bernoulli}(\pi_i)
+% \end{align*}
+% where the assignment probability $\pi_i$ may depend on $\bX_i, \bYbar_0, Y_{i1}(0), Y_{i1}(1)$ in an unrestricted fashion and may encode an unlimited amount of unobserved confounding. 
+
+% The targeted causal effect is thus the ``expected ATT" \cite{rambachan2020design} or the sample ATT \cite{imbens2004nonparametric}
+% \begin{align}\label{eatt}
+%     \tau^* = n_1\inv\sumin \pi_i \left\{ Y_{i1}(1) - Y_{i1}(0)\right\} = n_1\inv\sumin \pi_i \tau_i
+% \end{align}
+% where $\tau_i = Y_{i1}(1) - Y_{i1}(0)$ is the causal effect for unit $i$.
+
+% We consider four estimators: the basic DID estimator (``DID"), an updated DID estimator that conditions on covariates (``cDID"), the ignorability estimator (``ign."), and the generalized DID estimator (``gDID"). There are many ways to specify these estimators, but for the purposes of exposition and for uniformity, we use the AIPW specifications as in \cite{callaway2021difference, sant2020doubly} and \cite{chernozhukov2018double}. The forms of the alternative estimators are thus the following:
+% \begin{align}
+%     \tauhat^{\text{DID}} &= n_1\inv\sumin\left\{A_i(Y_{i1} - Y_{i0})\right\} - n_0\inv\sumin\left\{(1-A_i)(Y_{i1} - Y_{i0})\right\}\\
+%     \tauhat^{\text{cDID}} &= n_1\inv\sumin\left[\left\{A_i(Y_{i1} - Y_{i0})\right\} - \left\{\frac{(1-A_i)\phat(\bX_i)(Y_{i1} - Y_{i0}) + \{A_i - \phat(\bX_i)\}\mhat(\bX_i)}{1-\phat(\bX_i)}\right\}\right]\\
+%     \tauhat^{\text{ign.}} &= n_1\inv\sumin Y_{i1}A_i - \frac{(1-A_i)\pihat(\bW_{i0})Y_i + \{A_i - \pihat(\bW_{i0})\}\muhat_1(\bW_{i0})}{1-\pihat(\bW_{i0})}
+% \end{align}
+% where $\phat(\bx)$ is an estimate of $p(\bx) = P(A_i = 1 | \bX_i = \bx)$, the propensity score conditioning only on the covariates $\bX_i$, and $\mhat(\bx)$ is an estimate of $m(\bx) = E(Y_{i1} - Y_{i0} | \bX_i = \bx, A_i = 0)$, the mean function of the difference in the control group conditional only on the covariates. Throughout we assume that cross-fitting is used to estimate all nuisance functions. We also give results for using parametric models with no sample splitting in Appendix XX.
+
+% For notational simplicity, we omit the arguments of the nuisance functions, taking $\phati = \phat(\bX_i), \pihati = \pihat(\bW_{i0}), \pihatzi = \pihat_0(\bW_{i,-1}), \mhati = \mhat(\bX_i), \muhatoi = \muhat_1(\bW_{i0}), \muhatzi = \muhat_0(\bW_{i,-1})$.
+
+% \subsection{Bias}
+
+% Our first result gives the bias of the four estimators.
+% \begin{align*}
+%     E(\taug) &= \tau^* + \biasg\\
+%     E(\tauv) &= \tau^* + \biasv\\
+%     E(\tauc) &= \tau^* + \biasc\\
+%     E(\taui) &= \tau^* + \biasi
+% \end{align*}
+% with 
+% \begin{align*}
+%     \biasg &= n_1\inv\sumin\frac{\pi_i - \pihati}{1 - \pihati}\left[Y_{i1}(0) - \muhatoi -  \frac{\{\pi_i - \pihatzi\}\{1 - \pihati\}}{\{\pi_i - \pihati\}\{1 - \pihatzi\}}\{Y_{i0} - \muhatzi\}\right]\\
+%     \biasv &= n_1\inv\sum_{i=1}^n\frac{n}{n_0}\left(\pi_i - \frac{n_1}{n}\right)\left\{Y_{i1}(0) - Y_{i0}\right\}\\
+%     \biasc &= n_1\inv\sumin \frac{\pi_i - \phati}{1-\phati}\{Y_{i1}(0) - Y_{i0} - \mhati\} \\
+%     \biasi &= n_1\inv\sumin \frac{\pi_i - \pihati}{1-\pihati}\{Y_{i1}(0) - \muhatoi\}
+% \end{align*}
+% These bias terms can be rewritten in terms of covariances
+% \begin{align*}
+%     \biasg &= \frac{n}{n_1} \cov^*\left\{\frac{\pi_i - \pihati}{1 - \pihati}, Y_{i1}(0) - Y_{i0} - \muhatoi + \muhatzi\right\} + o(1)\\
+%     %\biasv &= n_1\inv\sum_{i=1}^n\frac{n}{n_0}\left(\pi_i - \frac{n_1}{n}\right)\left\{Y_{i1}(0) - Y_{i0}\right\}\\
+%     \biasc &= \frac{n}{n_1} \cov^*\left\{\frac{\pi_i - \phati}{1 - \phati}, Y_{i1}(0) - Y_{i0} - \mhati \right\} + o(1) \\
+%     \biasi &= \frac{n}{n_1} \cov^*\left\{\frac{\pi_i - \pihati}{1 - \pihati}, Y_{i1}(0) - \muhatoi\right\} + o(1)\\
+% \end{align*}
+
+% {\color{red} [This result for $\biasg$ may not be correct -- it relies on the assumption that this thing is $o(1)$:
+% \begin{align*}
+%     \cov^*\left[\frac{\pi_i - \pihati}{1 - \pihati}, \frac{\{\pihati - \pihatzi\}\{1 - \pi_i\}}{\{\pi_i - \pihati\}\{1 - \pihatzi\}}\{Y_{i0} - \muhatzi\}\right],
+% \end{align*}
+% which I was at one time convinced of, but now am not so sure. At least we can say that this result is under the assumption that $Y_{i0}$ is not influential in the propensity score such that $\pihati \approx \pihatzi$. It's possible that we can have extended discussion under this scenario because/if we can state that under the scenario where $Y_{i0}$ itself is very influential for the propensity score, methods that ignore $Y_{i0}$ are unlikely to work. Like, does this make the parallel trends assumption conditional only on $\bX_i$ implausible?]}
+
+% Thus, we may state that even if neither the stable bias assumption or ignorability hold, the gDID estimator will improve (do no worse than) the bias of the ignorability estimator if 
+% \begin{align*}
+%     \left|\cov^*\left\{\frac{\pi_i - \pihati}{1 - \pihati}, Y_{i0} - \muhatzi\right\}\right| \leq \left|\cov^*\left\{\frac{\pi_i - \pihati}{1 - \pihati}, Y_{i1}(0) - \muhatoi\right\} \right|
+% \end{align*}
+
+% On the other hand, we can compare the bias of the gDID estimator to the bias of the conditional DID estimator. Let's suppose we can state a kind of Frisch-Waugh-Lovell type result such that 
+% \begin{align*}
+%     |\rho_g| &\leq |\rho_c|\\
+%     \left|\cov^*\left\{\frac{\pi_i - \pihati}{1 - \pihati}, Y_{i1}(0) - Y_{i0} - \muhatoi + \muhatzi\right\}\right| &\leq \left|\cov^*\left\{\frac{\pi_i - \phati}{1 - \phati}, Y_{i1}(0) - Y_{i0} - \muhatoi + \muhatzi\right\}\right|.
+% \end{align*}
+% This states that the deviations from the stable bias assumption $Y_{i1}(0) - Y_{i0} - \muhatoi + \muhatzi$ do not have larger covariance to the errors in the propensity score when using more information to estimate the propensity score ($\pihati$) rather than less $(\phati$). Then the gDID estimator will improve on current conditional DID estimators if (assuming without loss of generality $\rho_g, \rho_c > 0$)
+% \begin{align*}
+%     \cov^*\left\{\frac{\pi_i - \phati}{1 - \phati},  \muhatoi - \muhatzi - \mhati\right\} \geq \rho_g - \rho_c
+% \end{align*}
+% What does all of this mean? There is positive covariance between violations of the stable bias assumptions and errors in the propensity score ($\rho_g$, leading to bias in the gDID estimator), but this covariance is not as large as $\rho_c$if we had used a worse version of the propensity score that conditioned on only covariates $\bX_i$. Then the only way for the conditional DID estimator to be better than the gDID estimator is for the covariance between errors in the propensity score $\phati$ and improvements in the mean function estimation ($\muhatoi - \muhatzi - \mhati$) to have \textit{negative covariance} -- i.e., covariance in the opposite direction -- and for this negative correlation to be larger in magnitude than the improvements in the stable bias assumption we get from using a better propensity score. 
+
+% \subsection{Variance}
+
+% The variance of these estimators can be derived straightforwardly as
+% \begin{align*}
+%     \var(\taug) &= \frac{\left(\sumin \pi_i (1-\pi_i)\right)}{n_1^2} \left( \var_{\pitilde}\left\{Y_{i1}(1) - \muhatoi - Y_{i0} + \muhatzi\right\} + \var_{\pitilde}\left\{\frac{\pihati}{(1-\pihati)}\{Y_{i1}(0) - \muhatoi\} - \frac{\pihatzi}{(1-\pihatzi)}\{Y_{i0} - \muhatzi\}\right\} - \sigma_{10}\sg\right)\\
+%     \var(\tauc) &= \frac{\left(\sumin \pi_i (1-\pi_i)\right)}{n_1^2} \left( \var_{\pitilde}\left\{Y_{i1}(1) - Y_{i0} + \mhati\right\} + \var_{\pitilde}\left\{\frac{\phati}{(1-\phati)}\{Y_{i1}(0) - Y_{i0} - \mhati\}\right\} - \sigma_{10}\scd\right)\\
+%     \var(\taui) &= \frac{\left(\sumin \pi_i (1-\pi_i)\right)}{n_1^2} \left( \var_{\pitilde}\left\{Y_{i1}(1) - \muhatoi\right\} + \var_{\pitilde}\left\{\frac{\pihati}{(1-\pihati)}\{Y_{i1}(0) - \muhatoi\}\right\} - \sigma_{10}\si\right)\\
+% \end{align*}
+% where the cross-covariance terms $\sigma_{10}$ are inestimable and {\color{red} are given in the appendix}.
+
+
+
+% ===== BLOCK 2: 'Leftover notes' + commented clustered-variance/diff-in-diff derivations (was main.tex lines 903-1078) =====
+% Consider that
+% \begin{align*}
+%     E\{\varhat(\tauhat) | N_1\} &= N_1\inv\sum_{j=1}^C E\left[A_j\left\{\sum_{i=1}^{n_j}\{Y_{ji}(1) - m_{ji}\} + n_j\mu_{\pi 1}\right\}^2 - (1-A_j)\left\{\sum_{i=1}^{n_j}\frac{e_{ji}\{Y_{ji}(0) - m_i\}}{1 - e_{ji}} - n_j\mu_{(1-\pi)0}\right\}^2 \right]\\
+%     &= \frac{\sum_{j=1}^C \pi_j}{N_1}\var_\pi\left[\sum_{i=1}^{n_j}\{Y_{ji}(1) - m_{ji}\}\right] + \frac{C -\sum_{j=1}^C \pi_j}{N_1}\var_{1-\pi}\left[\sum_{i=1}^{n_j}\frac{e_{ji}}{1-e_{ji}}\{Y_{ji}(0) - m_{ji}\}\right]
+% \end{align*}
+
+% \section{Leftover notes}
+% \subsection{Basic ignorability estimator for the ATT}
+% We start out by establishing the properties of a typical ignorability estimator and then turn to the debiased estimator \maria{[i think the debiased estimator is the same as what you are calling generalized DiD above, but perhaps need to choose one term and stick with it or at least say that the de-biased estimator is a generalized DiD estimator]}. We assume that an estimate of the propensity score $e_i$ and the mean function $m_i$ are available from separate sample or from cross-fitting \maria{[is this the same as sample splitting, which you use below?]} and are thus fixed from the standpoint of this analysis \maria{[define propensity score and mean function]}. We furthermore consider all of the data to be fixed besides the treatment indicator $A_i \sim \text{Bernoulli}(\pi_i)$, which is random, and the treatment probability $\pi_i$ is unrestricted -- it may depend on the potential outcomes and any covariates. 
+
+% We construct a doubly robust estimator of the ATT as follows:
+% \begin{align*}
+%     \tauhat &= N_1\inv \sumin \left\{ A_i Y_i - \frac{(1-A_i)e_iY_i + (A_i - e_i)m_i}{1-e_i}\right\}\\
+%     &= N_1\inv \sumin \left\{ A_i Y_i(1) - \frac{(1-A_i)e_iY_i(0) + (A_i - e_i)m_i}{1-e_i}\right\}
+% \end{align*}
+% We first establish the expected value and bias of the estimator. 
+% \begin{align*}
+%     E(\tauhat) &= E\left[N_1\inv \sumin \left\{ A_i Y_i(1) - \frac{(1-A_i)e_iY_i(0) + (A_i - e_i)m_i}{1-e_i}\right\}\right]\\
+%     &= E\left(N_1\inv \sumin \left[ A_i \{\tau_i +Y_i(0)\} - \frac{(1-A_i)e_iY_i(0) + (A_i - e_i)m_i}{1-e_i}\right]\right)\\
+%     &= N_1\inv \sumin \left[ \pi_i \{\tau_i +Y_i(0)\} - \frac{(1-\pi_i)e_iY_i(0) + (\pi_i - e_i)m_i}{1-e_i}\right]\\
+%     &= N_1\inv \sumin \pi_i\tau_i + N_1\inv\sumin \left\{\frac{\pi_i Y_i(0)(1-e_i) - (1-\pi_i)e_iY_i(0) - (\pi_i - e_i)m_i}{1-e_i}\right\}\\
+%     &= N_1\inv \sumin \pi_i\tau_i + N_1\inv\sumin \left\{\frac{\pi_i\{Y_i(0) - m_i\} - e_i\{Y_i(0) - m_i\}}{1-e_i} \right\}\\
+%     &= N_1\inv \sumin \pi_i\tau_i + N_1\inv\sumin \left\{\frac{(\pi_i - e_i)\{Y_i(0) - m_i\}}{1-e_i} \right\}\\
+%     &= \tau^* + \bbar
+% \end{align*}
+% where $\tau^* = N_1\inv \sumin \pi_i\tau_i$ is the 'expected ATT' and $\bbar = N_1\inv\sumin \left\{\frac{(\pi_i - e_i)\{Y_i(0) - m_i\}}{1-e_i} \right\}$ can be considered the bias term. The bias term can be further cha racterized in two ways. First, we can write
+% \begin{align*}
+%     \bbar &= \frac{N}{N_1}\left[N\inv\sumin\left(\frac{\pi_i}{1-e_i} - \frac{e_i}{1-e_i} \right) \times N\inv\sumin\{Y_i(0) - m_i\}  + \cov_1\left\{\frac{\pi_i}{1-e_i} - \frac{e_i}{1-e_i}, Y_i(0) - m_i\right\}\right]\\
+%     &= \frac{N}{N_1}\left\{\left(\text{average bias in the weights}\right) \times \left(\text{average bias in the mean function}\right) + \left(\text{covariance between the two biases}\right)\right\}.
+% \end{align*}
+% We can also bound the bias using the Cauchy-Schwarz inequality
+% \begin{align*}
+%     |\bbar| \leq \frac{N}{N_1}\sqrt{N\inv\sumin\left(\frac{\pi_i}{1-e_i} - \frac{e_i}{1-e_i} \right)^2 \times N\inv\sumin\left\{ Y_i(0) - m_i\right\}^2}
+% \end{align*}
+
+% Next, let's consider the variance of $\tauhat$.
+% \begin{align*}
+%     \var(\tauhat) &= \var\left[N_1\inv \sumin \left\{ A_i Y_i(1) - \frac{(1-A_i)e_iY_i(0) + (A_i - e_i)m_i}{1-e_i}\right\}\right]\\
+%     &= \var\left[ \sumin  A_i \left\{\frac{(1-e_i)Y_i(1) + e_iY_i(0) - m_i}{N_1(1-e_i)}\right\}\right].
+% \end{align*}
+% The other terms drop out because they are constant (since they do not depend on $A_i$, the only source of randomness). By the result in \cite{rambachan2020design}, we have that this variance can be written as
+% \begin{align*}
+%     \var(\tauhat) &= \left(\sumin \pi_i (1-\pi_i)\right)\var_{\pitilde}\left\{\frac{(1-e_i)Y_i(1) + e_iY_i(0) - m_i}{N_1(1-e_i)}\right\}\\
+%     &= \left(\sumin \pi_i (1-\pi_i)\right)\var_{\pitilde}\left\{N_1\inv\{Y_i(1) - m_i\} + \frac{e_i}{N_1(1-e_i)}\{Y_i(0) - m_i\}\right\}
+% \end{align*}
+% where $\var_{\pitilde}(x) = \frac{\sumin(\pitilde_i\left\{x_i - E_\pitilde(x_i)\right\}\mr{^2}}{\sumin \pitilde_i}$ and $E_\pitilde(x_i) = \frac{\sumin\pitilde_i x_i}{\sumin \pitilde_i}$ and $\pitilde_i = \pi_i(1-\pi_i)$.
+
+% This can be rewritten as:
+% \begin{align*}
+%     \var_{\pitilde}\left\{N_1\inv\{Y_i(1) - m_i\} + \frac{e_i}{N_1(1-e_i)}\{Y_i(0) - m_i\}\right\}    &= \frac{2}{N_1^2}\left(\var_{\pitilde}\{Y_i(1) - m_i\} + \var_{\pitilde}\left[\frac{e_i}{(1-e_i)}\{Y_i(0) - m_i\}\right] - \right.\\
+%     &\qquad \left.\frac{1}{2}\var_{\pitilde}\left\{Y_i(1) - m_i - \frac{e_i}{1-e_i}\{Y_i(0) - m_i\}\right\}  \right)
+% \end{align*}
+
+% We want to bound the true variance with something we can estimate from the data. We propose to use
+% \begin{align*}
+%     \varhat(\tauhat) &= %N_1 \inv \sumin \left[\left\{ A_i Y_i(1) - \frac{(1-A_i)e_iY_i(0) + (A_i - e_i)m_i}{1-e_i}\right\} - \tauhat\right]^2\\
+%     %&= N_1 \inv \sumin \left[\left\{ A_i Y_i(1) - \frac{(1-A_i)e_iY_i(0) + (A_i - e_i)m_i}{1-e_i}\right\} - \tau^* - \bbar \right]^2\\
+%     N_1^{-2} \sumin \left[ A_i \{Y_i(1) - m_i - \mu_1\}\right]^2 - \mr{\text{should this be +}} N_1^{-2} \sumin \left[(1-A_i)\frac{e_i}{1-e_i}\{Y_i(0) - m_i - \mu_0\}\right]^2
+% \end{align*}
+% for $\mu_1 = N_1 \inv \sumin \pi_i\{Y_i(1) - m_i\}$ and $\mu_0 = N_1 \inv \sumin (1-\pi_i\mr{\text{should this be} A_i?})\frac{e_i}{1-e_i}\{Y_i(0) - m_i\}$. It is straightforward to see that 
+% \begin{align*}
+%     E\{\varhat(\tauhat)\} = \frac{\pibar}{N_1}\var_{\pi}\{Y_i(1) - m_i\} + \frac{(1-\pibar)}{N_1}\var_{1-\pi}\left[\frac{e_i\{Y_i(0) - m_i\}}{1-e_i}\right]
+% \end{align*}
+% for $\pibar = N_1\inv\sumin\pi_i$. If we assume that $\pibar \rightarrow \pi^*$ as $n \rightarrow \infty$, we can show that this variance bounds the true variance, following arguments in \cite{rambachan2020design} and elsewhere.
+
+% % We can rewrite the expected value $E(\tauhat) = \tau^* + \bbar$ as 
+% % \begin{align*}
+% %     \tau^* + \bbar &= N_1\inv\sumin \pi_i \{Y_i(1) - m_i\} - N_1\inv\sumin \frac{(1-\pi)e_i}{1-e_i} \{Y_i(0) - m_i\}\\
+% %     &= \mu_{\pi 1} - \mu_{(1-\pi) 0}.
+% % \end{align*}
+% % This allows to establish the expected value of the variance estimator
+% % \begin{align*}
+% %     E\{\varhat(\tauhat)\} &= 
+% %     N_1 \inv \sumin 
+% %         E\left(
+% %             \left[ 
+% %                 A_i \{Y_i(1) - m_i - Z_1\}  - \left\{
+% %                     (1-A_i)\left[
+% %                         \frac{e_i}{1-e_i}\{Y_i(0) - m_i\} - Z_0
+% %                         \right]
+% %                     \right\} - (1-A_i)Z_1 + A_iZ_0
+% %                 \right]^2
+% %             \right)
+% %         \\
+% %     &= N_1 \inv \sumin E\left( A_i \{Y_i(1) - m_i - Z_1\}\right)^2 + E\left\{(1-A_i)\frac{e_i}{1-e_i}\{Y_i(0) - m_i - Z_0\}\right\}^2 + E\{(1-A_i)Z_1^2\} + E(A_iZ_0^2) +\\
+% %     &\qquad 2E\left(A_i \{Y_i(1) - m_i - Z_1\}Z_0\right) + 2E\left[(1-A_i)\frac{e_i}{1-e_i} \{Y_i(0) - m_i - Z_0\}Z_1\right).
+% % \end{align*}
+% % This should come out to be something like
+% % \begin{align*}
+% %     \varhat(\tauhat) = \frac{\sumin \pi_i}{N_1}\var_{\pi}\{Y_i(1) - m_i\} + \frac{\sumin (1-\pi_i)}{N_1}\var_{1-\pi}\left[\frac{e_i\{Y_i(0) - m_i\}}{1-e_i}\right]
+% % \end{align*}
+
+% % We should then be able to use these two terms to bound the true variance. 
+
+% \subsection{Extension to diff-in-diff and de-biasing}
+% In many settings, previous versions of $Y_i$ are available prior to treatment $A_i$. We may now distinguish between $Y_{i1}$, which is measured after treatment, and $Y_{i0}$, which is measured before treatment. 
+
+% We may define the ignorability estimator for $Y_{i1}$ using the ignorability approach outlined in the previous section. Define the ignorability estimator for $Y_{i1}$ as follows:
+% \begin{align*}
+%    \tauhat_1^{\text{naive}} &= N_1\inv\sumin A_i Y_{i1} -  \frac{(1 - A_i)e_{i1} Y_{i1} + (A_i - e_{i1})m_{i1}}{1 - e_{i1}}
+% \end{align*}
+% where $m_{i1}$ is an estimate of the mean function of $Y_{i1}$ among the untreated conditional on all of the information available pre-treatment, including potentially $Y_{i0}$, and $e_{i1}$ is similarly defined as the propensity score and may depend on $Y_{i0}$. As above, we assume that sample splitting is used so that $m_{i1}, e_{i1}$ are independent of $\{A_i\}_{i=1, ..., n}$. [We can add a section which doesn't use sample splitting but instead uses the influence function of a parametric model fit to all the data...]
+
+% This estimator is naive in the sense that it assumes that the bias of this estimator is small. Recall that the bias is
+% \begin{align*}
+%     \bbar &= \frac{N}{N_1}\left[N\inv\sumin\left(\frac{\pi_i}{1-e_{i1}} - \frac{e_{i1}}{1-e_{i1}} \right) \times N\inv\sumin\{Y_{i1}(0) - m_{i1}\}  + \cov_1\left\{\frac{\pi_i}{1-e_{i1}} - \frac{e_{i1}}{1-e_{i1}}, Y_{i1}(0) - m_{i1}\right\}\right]\\
+%     &= \frac{N}{N_1}\left\{\left(\text{average bias in the weights}\right) \times \left(\text{average bias in the mean function}\right) + \left(\text{covariance between the two biases}\right)\right\}.
+% \end{align*}
+% If all confounders are not available for analysis, there may be substantial biases in both the $e_{i1}/(1-e_{i1})$ and the mean function $m_{i1}$, which will lead to substantial bias in $\tauhat_1^{\text{naive}}$.
+
+% Our proposal is to de-bias this estimator using the information on $Y_{i0}$:
+% \begin{align*}
+%    \tauhat &= \tauhat_1^{\text{naive}} - \tauhat_0^{\text{naive}}\\
+%    &= N_1\inv\sumin A_i Y_{i1} -  \frac{(1 - A_i)e_{i1} Y_{i1} + (A_i - e_{i1})m_{i1}}{1 - e_{i1}} - A_iY_{i0} + \frac{(1 - A_i)e_{i0}Y_{i0} + (A_i - e_{i0})m_{i0}}{1 - e_{i0}}
+% \end{align*}
+% where $e_{i0}, m_{i0}$ are the propensity score for $A_i$ and mean function in the untreated group for $Y_{i0}$ estimated with the information available prior to the measurement of $Y_{i0}$. Under a no-anticipation assumption, we have that $Y_{i0}(1) = Y_{i0}(0) = Y_{i0}$. 
+
+% It's straightforward to show using the arguments from the previous section that
+% \begin{align*}
+%     E(\tauhat) = N_1\inv\sumin \tau_{i1} + N_1\inv\sumin\left[\frac{(\pi_i - e_{i1})\{Y_{i1}(0) - m_{i1}\}}{1 - e_{i1}} -  \frac{(\pi_i - e_{i0})\{Y_{i0} - m_{i0}\}}{1 - e_{i0}}\right]
+% \end{align*}
+
+
+% Extending the results from the previous section, the variance can be written
+% \begin{align*}
+%     \var(\tauhat) &= \var\left( N_1\inv\sumin A_i\left\{Y_{i1}(1) + \frac{e_{i1}Y_{i1}(0)}{1-e_{i1}} - \frac{m_{i1}}{1-e_{i1}} - Y_{i0} + \frac{e_{i0}}{1-e_{i0}}Y_{i0} - \frac{m_{i0}}{1-e_{i0}} \right\} \right)\\
+%     &= N_1^{-2}\left(\sumin \pi_i (1-\pi_i)\right)\var_{\pitilde}\left\{\{Y_{i1}(1) - m_{i1} - Y_{i0} + m_{i0}\} + \frac{e_{i1}}{(1-e_{i1})}\{Y_{i1}(0) - m_{i1}\} - \frac{e_{i0}}{(1-e_{i0})}\{Y_{i0} - m_{i0}\}\right\}\\
+%     &= N_1^{-2}\left(\sumin \pi_i (1-\pi_i)\right) \left( \sigma_1 + \sigma_0 - \sigma_{10}\right)
+% \end{align*}
+% for
+% \begin{align*}
+%     \sigma_1 &= \var_{\pitilde}\left\{Y_{i1}(1) - m_{i1} - Y_{i0} + m_{i0}\right\}\\
+%     \sigma_0 &= \var_{\pitilde}\left\{\frac{e_{i1}}{(1-e_{i1})}\{Y_{i1}(0) - m_{i1}\} - \frac{e_{i0}}{(1-e_{i0})}\{Y_{i0} - m_{i0}\}\right\}\\
+%     \sigma_{10} &= \var_{\pitilde}\left(\left\{Y_{i1}(1) - m_{i1} - Y_{i0} + m_{i0}\right\}- \left[\frac{e_{i1}}{(1-e_{i1})}\{Y_{i1}(0) - m_{i1}\} - \frac{e_{i0}}{(1-e_{i0})}\{Y_{i0} - m_{i0}\}\right]\right)
+% \end{align*}
+
+% \paragraph{Alternative specifications} 
+% Traditional diff-in-diff and \cite{callaway2021difference} in particular simplify the definition of $\tauhat$ by taking $e_{it} = e_{i0} = e_i$ and estimating $d_i = m_{it} - m_{i0}$ directly, which yields a result that more closely matches the ignorability result from the previous section
+% \begin{align*}
+%     E(\tauhat) = N_1\inv\sumin \tau_{it} + N_1\inv\sumin\frac{(\pi_i - e_{i})\{Y_{i1}(0) - Y_{i0} - d_{i}\}}{1 - e_{i}}.
+% \end{align*}
+
+% Additionally, when there are many pre-period outcomes $\{Y_{it}\}_{t=-T, ..., 0}$, one could potentially use many or all of the pre-period outcomes in the de-biasing:
+% \begin{align*}
+%    \tauhat &= \tauhat_1^{\text{naive}} - \phi\left(\tauhat_{-T}^{\text{naive}}, \tauhat_{-T + 1}^{\text{naive}}, ..., \tauhat_0^{\text{naive}} \right)
+% \end{align*}
+% where $\phi(\cdot)$ could for example be a mean, or it could be linear in its arguments. 
+
+% \paragraph{Contextualizing the bias of the proposed estimator}
+
+% We may wish to compare the bias in the proposed estimator to the bias in, say, the diff-in-diff estimator of \cite{callaway2021difference}. Let's compare the bias term of the proposed estimator:
+% \begin{align*}
+%     \bbar = N_1\inv\sumin\left[\frac{(\pi_i - e_{i1})\{Y_{i1}(0) - m_{i1}\}}{1 - e_{i1}} -  \frac{(\pi_i - e_{i0})\{Y_{i0} - m_{i0}\}}{1 - e_{i0}}\right]
+% \end{align*}
+% with the bias term of the estimator in the style of \cite{callaway2021difference}:
+% \begin{align*}
+% \bbar_0 = N_1\inv\sumin\frac{(\pi_i - e_{i})\{Y_{i1}(0) - Y_{i0} - d_{i}\}}{1 - e_{i}}.
+% \end{align*}
+
+% We will consider two cases for simplicity. First, we consider the case when $e_{i0} \approx e_{i1}$. This will happen when the additional pre-period information available to $e_{i1}$ is not really informative for predicting the treatment assignment -- i.e., $Y_{i0}$ is approximately independent of treatment assignment conditional on all other covariates. 
+
+% In this case, the bias of the proposed estimator can be rewritten as
+% \begin{align*}
+%     \bbar \approx N_1\inv\sumin\frac{(\pi_i - e_{i0})\{Y_{i1}(0) - m_{i1} - Y_{i0} + m_{i0}\}}{1 - e_{i0}}, 
+% \end{align*}
+% and thus $\bbar$ and $\bbar_0$ differ only in the way they estimate $Y_{i1}(0) - Y_{i0}$. Our conjecture is that $Y_{i1}(0) - m_{i1} - Y_{i0} + m_{i0}$ will generally be smaller than $Y_{i1}(0) - Y_{i0} - d_{i}$ because $m_{i1}$ is able to use information about how $Y_{i0}$ relates to $Y_{i1}(0)$ that is unavailable to $d_i$. there is probably a better way to formalize this, but heuristically, $Y_{i0} - m_{i0}$ is a function of the observed data and thus should converge to 0 under minimal conditions. But if $Y_{i0}$ is important to control for confounding, then $Y_{i1}(0) - m_{i1}$ should converge to 0 in situations where $Y_{i1}(0) - Y_{i0} - d_i$ may not.
+
+% Second, we consider when $m_{i1} - m_{i0} \approx d_i$. This will happen when $Y_{i0}$ does not play a large role in predicting $Y_{i1}$ -- i.e., $E(Y_{i1} | A_i = 0, \bX_i, Y_{i0}) - E(Y_{i0} | A_i = 0, X_i) \approx E(Y_{i1} - Y_{i0} | A_i = 0, \bX_i)$, where $\bX_i$ collects any covariates (including previous pre-period outcomes) that can be used to predict both at time 0 and time 1. 
+
+% In this case, the bias of the proposed estimator can be rewritten as
+% \begin{align*}
+%     \bbar \approx N_1\inv\sumin \left[\frac{\pi_i - e_{i1}}{1-e_{i1}}\left\{Y_{i1}(0) - Y_{i0} - d_i\right\} + (Y_{i0} - m_{i0})\left(\frac{\pi_i - e_{i1}}{1 - e_{i1}} - \frac{\pi_i - e_{i0}}{1 - e_{i0}} \right)\right]
+% \end{align*}
+% The first term should be smaller than $\bbar_0$ because $\pi_i - e_{i1}$ should be smaller than $\pi_i - e_{i0}$ because $e_{i1}$ uses more information, and the second term may (?) be small because $Y_{i0} - m_{i0}$ is just a typical regression on the observed data, but this whole argument is not as strong as I'd like.
+
+%\input{simulations.tex}

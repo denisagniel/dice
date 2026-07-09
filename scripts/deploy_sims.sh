@@ -12,7 +12,7 @@ set -e
 echo "=== Deploying DICE simulations ==="
 
 # Verify we're in the right directory
-if [ ! -f "gdid/R/gdid.R" ]; then
+if [ ! -f "dice/R/gdid.R" ]; then
   echo "ERROR: Run from the dice/ project root."
   exit 1
 fi

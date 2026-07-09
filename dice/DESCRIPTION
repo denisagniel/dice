@@ -1,4 +1,4 @@
-Package: gdid
+Package: dice
 Title: Difference in Causal Estimators (DICE) for Panel Data
 Version: 0.1.0
 Authors@R: c(
