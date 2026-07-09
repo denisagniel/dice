@@ -43,6 +43,18 @@ Following the full adversarial audit, the user approved four decisions (rewrite 
    - `main.tex` and `supplement.tex`: full 3-pass xelatex + bibtex, exit 0, PDFs produced, **no undefined refs/citations, no `??`**. 9 overfull hboxes are pre-existing (wide math/tables).
    - Package regression: `GDiD.DataProcess` lag output identical pre/post edits (`2,1,7,6` / `1,0,6,5`).
 
+8. **Deploy script** (`scripts/deploy_sims.sh`)
+   - Inverted the re-run logic to match what actually changed: now clears + submits **Sim 1 and Sim 3** (both changed), and **preserves Sim 2** (code unchanged, existing results valid). Was: submit Sim 1 + Sim 2, keep Sim 3. Added a comment on how to re-run Sim 2 separately (`sbatch scripts/slurm_sim2.sh`). `bash -n` clean; `slurm_sim1.sh`/`slurm_sim3.sh` interfaces unchanged.
+
+## Commits & merge
+- `a3f449f` — audit remediation (non-writing): sims, gdid→dice rename, mechanical LaTeX/bib cleanup.
+- deploy_sims.sh adjustment committed on the branch, then merged to `main`.
+- Merged `audit-remediation-nonwriting` → `main` on 2026-07-09.
+
+## Re-run status (answer to "do we need to re-run the sims?")
+- **Not for the commit/merge** — results are gitignored (`scripts/results/*.rds`); the repo holds corrected *code*, not results.
+- **Yes for the paper** — Sim 1 (X1→X2/X3/X4 fix) and Sim 3 (full DGP rewrite) results are now stale and must be regenerated at publication scale (500 reps × full SuperLearner) on the cluster via `bash scripts/deploy_sims.sh` → `Rscript scripts/combine_results.R`. Sim 2 unchanged. This is task #5 (pending) and feeds the deferred writing pass where the new numbers go into the tables.
+
 ## Known issue (pre-existing, not introduced, out of scope)
 - `dice/tests/unit-tests/unit-tests.R` halts on the "balanced panel" test: its fixture `mutate(id=c(1,2,3,3))` trips the treatment-consistency assertion before the balanced-panel one, so `expect_error(...,"balanced panel")` sees the wrong message. Also `pd3b` is an undefined-variable typo (defined as `d3b`). Confirmed the **original committed package fails identically** before any of my edits. Left as-is (touches test logic/data).
 
