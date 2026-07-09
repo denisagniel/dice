@@ -208,7 +208,9 @@ CallawaySimulation1 <- function(long_data,
       })
 
       results[[idx]] <- tibble(
-        estimator = r$estimator,
+        # Match Sim 3's naming convention: include the threshold so distinct
+        # thresholds do not collide to the same estimator label.
+        estimator = sprintf("Callaway-%s-t%.2f-mr", method, th),
         estimate = r$estimate,
         variance_estimate = ifelse(!is.na(r$se), r$se^2, NA_real_),
         lci = r$ci_lower,

@@ -22,3 +22,12 @@
 # Project-specific ignores
 nonparametric_diff_in_diff.zip
 paper_source/JASA_template_2021/
+
+# Simulation outputs (regenerated on cluster; not tracked)
+scripts/results/*.rds
+scripts/results/*.csv
+scripts/results/results/
+scripts/logs/*.Rout
+scripts/logs/*.err
+scripts/logs/*.out
+scripts/_stale_results_archive_*/

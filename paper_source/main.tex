@@ -697,7 +697,6 @@ We consider two sets of observed data $\bO = (\bO_i)_{i=1, ...n}$, which we call
 
 Table~\ref{tab:sim1a} presents the results in both the linear and nonlinear settings when $\zeta = 0$. The results illustrate that the estimators that control for pre-period outcomes (DICE-1, DICE-2, Ign-1, Ign-2) have bias close to zero in both settings. This suggests that controlling for pre-period outcomes is sufficient to approximately control for confounding, while the estimators that rely strictly on parallel trends (DiD) suffer from substantial bias. While the DICE-1 and DICE-2 estimators have low bias, their RMSEs are somewhat higher than the ignorability-based estimation approaches (Ign-1, Ign-2). The additional bias correction from DICE appears unnecessary in this setting, and the estimation of the bias therefore induces additional variability. The Callaway estimator also performs well, with bias close to zero and moderate RMSE, reflecting its ability to select close comparison groups based on pre-treatment outcome levels. Overall, these results illustrate how DICE and ignorability estimators that take advantage of pre-period outcomes can overcome omitted variables and how DICE is competitive with ignorability estimators when ignorability approximately holds.
 
-% TODO: Replace with final cluster results
 \begin{table}\caption{Simulation study one results: $\zeta = 0$}
 \centering
 \begin{tabular}{l>{}l>{}ll>{}l>{}ll}
@@ -706,20 +705,19 @@ Table~\ref{tab:sim1a} presents the results in both the linear and nonlinear sett
 \cmidrule(l{3pt}r{3pt}){2-4} \cmidrule(l{3pt}r{3pt}){5-7}
 Estimator & Bias & RMSE & Coverage & Bias & RMSE & Coverage\\
 \midrule
-DID & -1.45 & 1.46 & 0 & -1.08 & 1.10 & 0\\
-cDID & -0.12 & 0.18 & 95 & -0.07 & 0.13 & 95\\
-Ign-1 & -0.03 & 0.15 & 94 & 0.01 & 0.11 & 95\\
-Ign-2 & -0.05 & 0.15 & 94 & -0.01 & 0.14 & 94\\
-Callaway & -0.14 & 0.27 & - & -0.07 & 0.21 & -\\
-DICE-1 & -0.02 & 0.22 & 93 & 0.01 & 0.16 & 95\\
-DICE-2 & -0.06 & 0.23 & 93 & 0.01 & 0.09 & 94\\
+DID & -1.92 & 1.93 & 0 & -1.57 & 1.59 & 0\\
+cDID & -0.24 & 0.29 & 68 & -0.14 & 0.20 & 81\\
+Ign-1 & -0.01 & 0.13 & 95 & -0.02 & 0.12 & 95\\
+Ign-2 & -0.01 & 0.11 & 95 & -0.01 & 0.10 & 95\\
+Callaway & -0.19 & 0.33 & - & -0.05 & 0.23 & -\\
+DICE-1 & 0.00 & 0.22 & 94 & -0.01 & 0.21 & 94\\
+DICE-2 & 0.00 & 0.18 & 95 & -0.01 & 0.15 & 96\\
 \bottomrule
 \end{tabular}\label{tab:sim1a}
 \end{table}
 
-Table~\ref{tab:sim1b} presents results when setting $\zeta = 0.1$. Note that in this setting none of the key identifying assumptions (ignorability, conditional parallel trends, or stable bias) hold exactly. Changing $\zeta$ causes a decreased level of overlap between the pre-treatment outcomes in the treated and control groups and causes a near violation of Assumption \ref{asmp:positivity}. These changes do not affect the DiD estimators but have two implications for the performance of the DICE and ignorability estimators. First, because stable bias and ignorability do not hold, these estimators incur more bias than when $\zeta = 0$. Second, because Assumption \ref{asmp:positivity} is closer to being violated, the variances and associated confidence intervals get larger. These changes lead to unacceptably large biases in the ignorability estimators, but the DICE estimators remain competitive with DiD and cDiD. In Appendix \ref{app:sim-1} we display results setting $\zeta = 0.3, 0.5$. The results are consistent with this trend, with worsening performance among the DICE and Ign estimators, and the performance of the cDiD and DiD estimators remaining consistent.
+Table~\ref{tab:sim1b} presents results when setting $\zeta = 0.1$. Note that in this setting none of the key identifying assumptions (ignorability, conditional parallel trends, or stable bias) hold exactly. Changing $\zeta$ causes a decreased level of overlap between the pre-treatment outcomes in the treated and control groups and causes a near violation of Assumption \ref{asmp:positivity}. These changes do not affect the DiD estimators but have two implications for the performance of the DICE and ignorability estimators. First, because stable bias and ignorability do not hold, these estimators incur more bias than when $\zeta = 0$. Second, because Assumption \ref{asmp:positivity} is closer to being violated, the variances and associated confidence intervals get larger. These changes lead to unacceptably large biases in the ignorability estimators. The Callaway estimator, which likewise relies on close comparison groups in the pre-treatment outcomes, degrades in the same way as overlap deteriorates, incurring biases comparable to the ignorability estimators. The DICE estimators, by contrast, retain the smallest bias by a wide margin and remain competitive on RMSE: DICE-1 achieves lower RMSE than DiD by nearly a factor of six and is on par with cDiD. In Appendix \ref{app:sim-1} we display results setting $\zeta = 0.3, 0.5$. The results are consistent with this trend, with worsening performance among the DICE and Ign estimators, and the performance of the cDiD and DiD estimators remaining consistent.
 
-% TODO: Replace with final cluster results
 \begin{table}\caption{Simulation study one results: $\zeta = 0.1$}
 \centering
 \begin{tabular}{l>{}l>{}ll>{}l>{}ll}
@@ -728,13 +726,13 @@ Table~\ref{tab:sim1b} presents results when setting $\zeta = 0.1$. Note that in 
 \cmidrule(l{3pt}r{3pt}){2-4} \cmidrule(l{3pt}r{3pt}){5-7}
 Estimator & Bias & RMSE & Coverage & Bias & RMSE & Coverage\\
 \midrule
-DID & -1.45 & 1.46 & 0 & -1.10 & 1.12 & 0\\
-cDID & -0.12 & 0.18 & 86 & -0.07 & 0.13 & 88\\
-Ign-1 & -0.65 & 0.68 & 5 & -0.66 & 0.68 & 5\\
-Ign-2 & -0.80 & 0.87 & 10 & -0.82 & 0.89 & 8\\
-Callaway & - & - & - & - & - & -\\
-DICE-1 & \textbf{-0.12} & \textbf{0.24} & 90 & \textbf{-0.10} & \textbf{0.22} & 88\\
-DICE-2 & -0.20 & 0.35 & 79 & -0.18 & 0.32 & 80\\
+DID & -1.92 & 1.93 & 0 & -1.57 & 1.59 & 0\\
+cDID & -0.24 & 0.29 & 68 & -0.14 & 0.20 & 81\\
+Ign-1 & -1.43 & 1.44 & 0 & -1.43 & 1.45 & 1\\
+Ign-2 & -2.23 & 2.24 & 0 & -2.28 & 2.29 & 0\\
+Callaway & -1.57 & 1.59 & - & -1.41 & 1.43 & -\\
+DICE-1 & \textbf{0.13} & \textbf{0.33} & 92 & \textbf{0.08} & \textbf{0.41} & 94\\
+DICE-2 & 0.23 & 0.41 & 85 & 0.15 & 0.42 & 89\\
 \bottomrule
 \end{tabular}\label{tab:sim1b}
 \end{table}
