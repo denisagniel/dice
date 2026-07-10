@@ -51,9 +51,48 @@ Following the full adversarial audit, the user approved four decisions (rewrite 
 - deploy_sims.sh adjustment committed on the branch, then merged to `main`.
 - Merged `audit-remediation-nonwriting` → `main` on 2026-07-09.
 
+## Results integrated (2026-07-09, post-merge)
+User pulled back the cluster runs. The pull-back landed one level deep in
+`scripts/results/results/` alongside stale pre-fix files at the top level.
+Resolved: deleted the stale top-level `sim*_*.rds` (timestamps 09:20–11:00,
+before the ~15:00 code fix), moved the new post-fix files up, removed the nested
+dir, and re-ran `combine_results.R`. Full scale: 504 reps per cell for all three
+sims. Verified the new files carry the post-fix structure (Sim 3 aggregated,
+estimator-first columns, no `gDiD`/`Bias-t1` rows).
+
+**Sim 3 (the reviewer-facing rewrite) — clean and on-message:**
+- DiD: bias ≈ 0, coverage ~95% at every sigma_alpha (parallel trends holds; alpha_i time-invariant).
+- Ign: badly biased, bias grows with sigma_alpha (lag1: 0.19 → 0.46 → 0.64 → 0.83), coverage collapses.
+- DICE (gIgn): bias ≈ 0, coverage ~93–97% across all heterogeneity levels — stable-bias correction works.
+- Callaway: unbiased where computable but **completion rate degrades sharply** — at sigma_alpha=2.5 the t=1.00 threshold yields 0/504 valid reps, t=2.00 only 142/504 (mean-S 41/504). Must be disclosed in the paper, not shown as a clean point estimate.
+
+Sim 1 and Sim 2 summaries also regenerated (`sim{1,2,3}_combined_summary.rds`,
+`*_paper_table.csv`). Results remain gitignored; only the regenerated summaries
++ code are in the repo. **Numbers still need to be transcribed into the LaTeX
+tables — that is part of the deferred writing pass.**
+
 ## Re-run status (answer to "do we need to re-run the sims?")
 - **Not for the commit/merge** — results are gitignored (`scripts/results/*.rds`); the repo holds corrected *code*, not results.
-- **Yes for the paper** — Sim 1 (X1→X2/X3/X4 fix) and Sim 3 (full DGP rewrite) results are now stale and must be regenerated at publication scale (500 reps × full SuperLearner) on the cluster via `bash scripts/deploy_sims.sh` → `Rscript scripts/combine_results.R`. Sim 2 unchanged. This is task #5 (pending) and feeds the deferred writing pass where the new numbers go into the tables.
+- **Done for the paper** — Sim 1 (X1→X2/X3/X4 fix) and Sim 3 (full DGP rewrite) regenerated at 504 reps; Sim 2 refreshed at 513 reps. Numbers now transcribed into the LaTeX (see below).
+
+## Results transcribed into the manuscript (2026-07-09)
+Updated `main.tex` + `supplement.tex` with the regenerated numbers and rewrote the prose the numbers contradicted.
+
+**Substantive change (not just table-filling): Sim 1 cDiD flipped.** The X1→X2/X3/X4 fix (correctly omitting the strongest confounder) makes cDiD fail (bias −0.24→−1.82 linear, −0.14→−1.23 nonlinear) instead of looking fine. Consequences:
+- `tab:sim1a` (ζ=0), `tab:sim1b` (ζ=0.1): updated; cDiD row now shows the failure; DICE-1 is best RMSE at ζ=0.1 (0.22/0.21).
+- ζ=0 prose: "DiD suffers bias" → "DiD **and cDiD** suffer bias (omit the unobserved confounder)".
+- ζ=0.1 prose: removed the now-false "DICE-1 … on par with cDiD"; now "DICE-1 achieves the lowest RMSE of any estimator, ~9× below DiD and cDiD, both badly biased."
+- Appendix Sim 1 tables (ζ=0.3, 0.5) in both files: replaced the stale 1e11 explosions + nonexistent AugSynth/DICE-0 rows with real regenerated numbers (Ign-2 ~6.8–11.6, DICE finite) and a consistent estimator set (DiD, cDiD, Ign-1/2, Callaway, DICE-1/2).
+
+**Sim 3 (`tab:sim3` + prose):** updated to the new staggered-DGP numbers — DiD bias ≈0/cov ~95%, Ign bias grows 0.19→0.83 with σ_α, DICE bias ≈0/cov 93–97%. Added the **Callaway completion-rate disclosure**: at σ_α=1.5 and 2.5 no comparison group met the overlap threshold in any replication, so Callaway is reported as "-" with a caption note (rather than a misleading clean point estimate).
+
+**Sim 2:** main-text five-scenario table + prose verified against regenerated data — matches within MC noise, so left as-is. **But** the appendix Sim 2 landscape table was from the old 2024 pipeline (defunct AugSynth/sDID rows, an "Additive" column that no longer exists, 7 scenarios). Per user decision, regenerated it programmatically from the current data: correct estimator set (DiD/cDiD/Ign-1/2/Callaway/DICE-1/2), correct columns (Linear / No θ-Y interactions / Nonlinear), in both files.
+
+Rep-count captions corrected throughout: Sim 1 = 504, Sim 3 = 504, Sim 2 = 513.
+
+**Verification:** both `main.tex` and `supplement.tex` compile 3-pass + bibtex, exit 0, PDFs produced, **0 undefined refs/citations, 0 `??`**, no longtable alignment errors. Global sweep confirms no surviving AugSynth/sDID/Additive/1e11/"on par with cDiD"/"500 simulations" artifacts.
+
+Results remain gitignored; only the manuscript edits + regenerated summaries are tracked.
 
 ## Known issue (pre-existing, not introduced, out of scope)
 - `dice/tests/unit-tests/unit-tests.R` halts on the "balanced panel" test: its fixture `mutate(id=c(1,2,3,3))` trips the treatment-consistency assertion before the balanced-panel one, so `expect_error(...,"balanced panel")` sees the wrong message. Also `pd3b` is an undefined-variable typo (defined as `d3b`). Confirmed the **original committed package fails identically** before any of my edits. Left as-is (touches test logic/data).
