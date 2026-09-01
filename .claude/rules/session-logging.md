@@ -1,23 +1,57 @@
-# Session Logging
+---
+paths:
+  - "quality_reports/**"
+---
 
-**Location:** `quality_reports/session_logs/YYYY-MM-DD_description.md`
-**Template:** `templates/session-log.md`
+# Session Logging — RETIRED 2026-09-01
 
-## Three Triggers (all proactive)
+**This rule is retired. The single session record is `session_notes/YYYY-MM-DD.md`.**
+See `.claude/rules/session-notes.md`.
 
-### 1. Post-Plan Log
+Do not create or append to `quality_reports/session_logs/`. Existing files there are
+**historical** and frozen; leave them alone.
 
-After plan approval, immediately capture: goal, approach, rationale, key context.
+## Why
 
-### 2. Incremental Logging
+`quality_reports/session_logs/` was a second session record maintained in parallel with
+`session_notes/`, mandated at the *same three triggers*. Measured across the workspace on
+2026-09-01:
 
-Append 1-3 lines whenever: a design decision is made, a problem is solved, the user corrects something, or the approach changes. Do not batch.
+| Finding | |
+|---|---|
+| Projects with the two streams in sync | **1 of ~15** |
+| Projects with session notes but **zero** logs | 5 |
+| Effective compliance with the dual-write mandate | **~10-15%** |
+| `merges/` quality reports, mandated at merge time | **0 files, ever** |
 
-### 3. End-of-Session Log
+The log carried almost nothing of its own: Design Decisions duplicated `plans/`, Learnings
+duplicated `MEMORY.md`, Changes Made duplicated `git log`, Verification duplicated the quality
+gates. What remained was machine-derivable. Artifacts nothing reads decay to zero regardless
+of who is writing them, so the duplicate was removed rather than re-mandated.
 
-When wrapping up: high-level summary, quality scores, open questions, blockers.
+It was also **actively corrupting itself**. The `PreCompact` hook appended a compaction marker
+to whichever log file had the newest mtime - never the current session's - and the `Stop` hook
+independently pointed the agent at that same wrong file. The two formed a closed feedback loop:
+**393 stray markers across 124 log files in 14 projects**, one file absorbing 26 markers from
+26 unrelated sessions. Both hooks were removed 2026-09-01.
 
-## Quality Reports
+## What replaced what
 
-Generated **only at merge time** -- not at every commit or PR.
-Save to `quality_reports/merges/YYYY-MM-DD_[branch-name].md` using `templates/quality-report.md`.
+| Was in the session log | Now lives in |
+|---|---|
+| Objective, summary, incremental entries | `session_notes/YYYY-MM-DD.md` |
+| Design decisions | `quality_reports/plans/` (pre-approval) + notes |
+| Learnings | `MEMORY.md`, via `/learn` only - see `.claude/rules/memory-curation.md` |
+| Changes made (file / change / reason) | `git log`, `git diff` |
+| Verification results | quality gates - see `.claude/rules/quality-gates.md` |
+| Per-file quality-score column | **nothing. Deliberately dropped** - it had no reader |
+
+## This file is a stub on purpose
+
+The path is kept rather than deleted because roughly 90 framework and project files reference
+`session-logging`. Deleting it would trade one broken mechanism for ninety broken links. The
+`paths:` frontmatter is retained so that an agent touching `quality_reports/` is told the logs
+are retired instead of silently reviving them.
+
+Full diagnosis and remediation plan:
+`missing-data-did/quality_reports/plans/2026-09-01_session-logging-architecture-remediation.md`
