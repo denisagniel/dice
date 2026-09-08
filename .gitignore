@@ -31,3 +31,6 @@ scripts/logs/*.Rout
 scripts/logs/*.err
 scripts/logs/*.out
 scripts/_stale_results_archive_*/
+
+# agent framework: local backups and runtime state (not shared)
+.claude/local/
