@@ -57,9 +57,10 @@ to staggered adoption and clustered treatment assignment, and an R package imple
   probed for sensitivity — including in the applied analysis, where affiliation decisions
   plausibly anticipate.
 - No test of the stable bias assumption, and no sensitivity analysis for its violation. The
-  paper argues plausibility (a two-way fixed effects model implies it; simulations show the bias
-  correction is forgiving when it fails approximately) and explicitly leaves adapting
-  omitted-variable-bias machinery to future work.
+  paper argues plausibility (a two-way fixed effects model implies it once selection is
+  restricted to time-invariant unit heterogeneity rather than realized transitory shocks;
+  simulations show the bias correction is forgiving when it fails approximately) and explicitly
+  leaves adapting omitted-variable-bias machinery to future work.
 - No new semiparametric efficiency theory. The asymptotic results are inherited: because the
   estimand is a difference of two standard treated-average functionals, the limiting
   distribution follows from existing double machine learning results rather than from a fresh
@@ -110,9 +111,13 @@ to staggered adoption and clustered treatment assignment, and an R package imple
   presents this as a bias-variance trade-off rather than a free improvement. Positivity must now
   hold in the propensity score conditional on pre-period outcomes, not just on time-invariant
   covariates, and near-violations inflate variance. The known critique that matching on
-  pre-period outcomes induces regression-to-the-mean bias is reinterpreted here as an instance of
-  exactly this positivity failure — which relocates it from a fatal objection to a diagnosable
-  one, checkable with ordinary overlap tools.
+  pre-period outcomes induces regression-to-the-mean bias holds only at the boundary: selection on
+  the outcome in the period immediately preceding treatment breaks stable bias outright under full
+  overlap, because the debiasing term one period back cannot see the same information. Selection
+  on any more distant pre-treatment period leaves stable bias exactly intact even though the same
+  mean reversion still biases DiD — so this critique sharpens, rather than undercuts, the case for
+  conditioning on outcome history, provided the period immediately before treatment is treated
+  with the same caution the no-anticipation assumption already requires.
 
 - **S5:** Estimation is fully nonparametric and inference is standard. The paper gives the
   influence function for the identifying functional, builds a doubly robust estimator from it,

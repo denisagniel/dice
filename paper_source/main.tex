@@ -270,20 +270,25 @@ Comparing these imputation functions reveals that the complexity of the ignorabi
 
 \subsection{Understanding the stable bias assumption}
 
-To understand when the stable bias assumption might be assumed to hold, we now review some common models used in panel data to see if they imply the stable bias assumption. 
+To understand when the stable bias assumption might be assumed to hold, we now consider the two-way fixed effects (TWFE) model, a workhorse specification in panel data analysis, and characterize precisely when it implies Assumption \ref{stable-bias}.
 
-First, we show that the two-way fixed effects model implies Assumption \ref{stable-bias}. Consider the model
+Consider the model
 \begin{align*}
-    Y_{it}(0) = \alpha_i + \lambda_t + \epsilon_{it}
+    Y_{it}(0) = \alpha_i + \lambda_t + \epsilon_{it}, \quad t = -T,\ldots,0,1,
 \end{align*}
-where $\alpha_i \sim_{iid} P_{\alpha}$, $\lambda_t \sim_{iid} P_{\lambda}$ independent of $\alpha_i, \epsilon_{it}, A_i$, and $\epsilon_{it} \sim_{iid} P_{\epsilon}$ independent of $\alpha_i, \lambda_t, A_i$ and $E(\epsilon_{it} = 0)$. Then 
-\begin{align*}
-    &E\left[E\left\{Y_{i1}(0) | \bW_{i0}, A_i = 1\right\} - E\left\{Y_{i1} | \bW_{i0}, A_i = 0 \right\} - E\left\{Y_{i0} | \bW_{i,-1}, A_i = 1\right\} + E\left\{Y_{i0} | \bW_{i,-1}, A_i = 0\right\} | A_i = 1\right]\\
-    &= E\left[E\left\{\alpha_i | \bW_{i0}, A_i = 1\right\} - E\left\{\alpha_i | \bW_{i0}, A_i = 0 \right\} - E\left\{\alpha_i | \bW_{i,-1}, A_i = 1\right\} + E\left\{\alpha_i | \bW_{i,-1}, A_i = 0\right\} | A_i = 1\right] \\
-    &+ E\left[E\left\{\lambda_1 | \bW_{i0}, A_i = 1\right\} - E\left\{\lambda_1 | \bW_{i0}, A_i = 0 \right\}  - E\left\{\lambda_0| \bW_{i,-1}, A_i = 1\right\} + E\left\{\lambda_0| \bW_{i,-1}, A_i = 0\right\} | A_i = 1\right]\\
-    &+ E\left[E\left\{\epsilon_{i1} | \bW_{i0}, A_i = 1\right\} - E\left\{\epsilon_{i1} | \bW_{i0}, A_i = 0 \right\}  - E\left\{\epsilon_{i0}| \bW_{i,-1}, A_i = 1\right\} + E\left\{\epsilon_{i0}| \bW_{i,-1}, A_i = 0\right\} | A_i = 1\right].
-\end{align*}
-We have that $E\left\{\lambda_t | \bW_{i,t-1}, A_i = 1\right\} - E\left\{\lambda_t | \bW_{i,t-1}, A_i = 0 \right\} = 0$, since $\lambda_t$ is independent of the pre-period outcomes and the treatment. A similar argument yields $E\left\{\epsilon_{it} | \bW_{i,t-1}, A_i = 1\right\} - E\left\{\epsilon_{it} | \bW_{i,t-1}, A_i = 0 \right\} = 0$. Finally, we have that $E\left\{Y_{i1}(0) | \bW_{i0}, A_i = 1\right\} - E\left\{Y_{i0} | \bW_{i,-1}, A_i = 1\right\} = 0$ because the joint distribution of $(\bW_{it}, A_i, \alpha_i)$ is the same for all $t$. 
+where $\lambda_t$ is a non-random sequence of common time effects, $\bX_i$ is time-invariant, and $(\epsilon_{it})_{t=-T}^{1}$ is strictly stationary, satisfies $E|\epsilon_{it}| < \infty$, and is independent of $(\bX_i, \alpha_i)$. This model implies Assumption \ref{stable-bias} under one further condition on the assignment mechanism:
+\begin{assumption}[Selection on time-invariant heterogeneity]\label{asmp:selection-twfe}
+    $A_i \indep (\epsilon_{it})_{t=-T}^{1} \mid (\bX_i, \alpha_i)$.
+\end{assumption}
+Assumption \ref{asmp:selection-twfe} permits treatment assignment to depend arbitrarily on the time-invariant unit effect $\alpha_i$ and covariates $\bX_i$ -- absorbing exactly this kind of confounding is the entire premise of a fixed-effects approach -- but rules out dependence on the realized transitory shocks $\epsilon_{it}$. It is a restriction on primitives, not on any pre/post comparison of conditional means, and is falsifiable from the study design alone: if eligibility was determined by a unit's outcome in a specific prior period, the assumption fails by construction.
+
+\begin{prop}\label{prop:twfe-stable-bias}
+Under the two-way fixed effects model above, Assumption \ref{asmp:selection-twfe}, and overlap on $\bW_{i0}$ and $\bW_{i,-1}$, Assumption \ref{stable-bias} holds.
+\end{prop}
+
+The proof, given in the Supplement, shows that the primitive window $(\alpha_i, \bX_i, A_i, \epsilon_{i,-T},\ldots,\epsilon_{i0})$ and its one-period shift have the same joint distribution: Assumption \ref{asmp:selection-twfe} guarantees the shocks entering each window carry no assignment-relevant information beyond $(\bX_i, \alpha_i)$, so relabeling which shocks fall in the window leaves the joint law unchanged. Since $\bW_{i0}$ and $\bW_{i,-1}$ recover from these windows by adding back the known deterministic $\lambda_t$, the stable-bias functional evaluated at $t=1$ and at $t=0$ is the same functional of the same law.
+
+Assumption \ref{asmp:selection-twfe} is not a technical nicety: without it, the two-way fixed effects model does not imply Assumption \ref{stable-bias}, even when the mean model is correctly specified and overlap holds exactly (Example \ref{ex:mean-reversion}, below). 
 
 
 
