@@ -55,7 +55,7 @@ Keep under **200 lines**. When approaching limit:
 
 ## When to Prune
 
-- Before appending new entry: check if file is >90 lines and prune if needed
+- Before appending new entry: check if file is >180 lines and prune if needed
 - Monthly review: consolidate similar entries
 - After major refactoring: ensure entries still apply
 

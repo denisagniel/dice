@@ -34,7 +34,7 @@ document, did not survive checking.
 
 **Every rule in this file was measured against real published papers, and any rule added
 later must be too.** The instrument is
-`explorations/2026-09-04_paper-protocol-corpus-study/`: an 875-paper sampling frame
+`explorations/2026-09-04_paper-protocol-corpus-study/` (on the `archive/meta-development` branch): an 875-paper sampling frame
 (`frame.json`, arXiv `jr:` prefix, confirmed `journal_ref`) with 206 measured across seven
 venues (`rows.json`), reported by `summarize.py`.
 
@@ -74,11 +74,6 @@ no rule depends on a project-local document's structure. See
   what an assumption rules out, in words, near where it is introduced. Examples often carry
   more than a restatement does. The canonical instance is the local exemplar at `M:89–125`
   (see "The canonical assumption exemplar is local, not imported" below).
-
-**Not promoted, because they are already Constitution invariant 12** — "no causal language
-without assumptions nearby" and "avoid overstating generalizability" are that invariant's
-first two clauses. Cite invariant 12, do not restate it here. Two authorities for one rule
-is the defect this promotion exists to remove.
 
 **Status: drafting guidance, never a blocking finding.** These are unmeasured by
 construction, so a reviewer must not report them as deviations — see "Never block on style".
@@ -249,8 +244,7 @@ propositions, or sections that deliver them. Median 3 theorem-family environment
 paper — the anchors generally exist; the claim just fails to cite them.
 (`M:47` opens the contribution paragraph; its claims are not anchored to numbered results.)
 
-This is a claim-traceability rule, and it is the paper-level expression of
-`RESEARCH_CONSTITUTION.md` invariant 12.
+This is a claim-traceability rule.
 
 ## Class-conditioned rules
 
@@ -327,6 +321,16 @@ Only §3 (LaTeX correctness) and §1 (leakage) are hard. Everything else in this
 advisory, and a reviewer who reports §2 or a baseline deviation as a blocking finding has
 misread this protocol. The authored writing commitments are advisory in the strongest
 sense — they are unmeasured by construction, so they are drafting aims, not review criteria.
+
+**What this rule does not cover.** It governs the review of *authored* prose — text the
+author wrote, or saw and kept. It does not license an agent to hand over its own
+un-reviewed output: prose the author has not yet seen is not yet the author's voice, so
+there is nothing here to protect. An agent auditing its own fresh draft before handoff is
+this rule's purpose applied to the one writer it predates, not an exception to it — see
+`.claude/skills/audit-drafted-prose/SKILL.md`. Nor does this rule speak to *who may declare
+a passage final*, which is `paper-sequencing-gate.md` HARD GATE 4. Neither addition may be
+cited to gate a commit, a sign-off, or a submission; if one ever is, that is a
+misapplication of this section, not an update to it.
 
 ## Operating instruction for AI agents
 

@@ -141,8 +141,8 @@ What was measured, and why this is not hypothetical:
    the loud-degradation form used in `proof-auditor.md:10`. Absence must cost you context, not
    the requirement.
 3. **Cite by stable name, not by section number**, even within the framework. Numbers move.
-4. **The Constitution's twelve numbered invariants are the exception**: that file is
-   framework-owned and symlinked, so `invariant #12` is stable and citable.
+4. **The Constitution's numbered invariants are the exception**: that file is
+   framework-owned and symlinked, so `invariant #1` is stable and citable.
 
 Domain invariants now live in their enforcing lane: software → `r-code-conventions.md` §2–§3;
 proofs → `proof-protocol.md`; writing → `paper-protocol.md`; simulations →
@@ -300,7 +300,7 @@ When improving the framework itself:
 
 ### Historical Inconsistency Note
 
-`quality_reports/session_logs/2026-03-06_skills-refactoring.md` is meta-work that was placed in quality_reports/ before this policy was formalized. Future meta-work uses explorations/.
+`quality_reports/session_logs/2026-03-06_skills-refactoring.md` (on the `archive/meta-development` branch) is meta-work that was placed in quality_reports/ before this policy was formalized. Future meta-work uses explorations/.
 
 ---
 

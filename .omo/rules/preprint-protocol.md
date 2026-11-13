@@ -20,7 +20,6 @@ This protocol is tuned for **arXiv**. For other servers (e.g. bioRxiv, SSRN, OSF
 
 - [ ] **Manuscript:** Compiles cleanly (xelatex + bibtex); no undefined refs/citations; quality gate ≥ 80. See [verification-protocol.md](verification-protocol.md) and [quality-gates.md](quality-gates.md). arXiv typically accepts PDF from pdflatex (and other engines); ensure the project build produces a single PDF or uploadable source bundle for straightforward submission.
 - [ ] **Replication:** Replication package is ready (code, data or access instructions, README). Reproducibility is infrastructure (constitution).
-- [ ] **Claims:** Wording matches strength of evidence; limitations stated; no causal language without assumptions nearby (Constitution invariant #12).
 - [ ] **Authors:** All authors have approved the preprint and chosen server/license.
 - [ ] **arXiv category:** Choose a primary category (e.g. stat.ME, stat.TH, cs.LG, stat.AP). See [arXiv category taxonomy](https://arxiv.org/category_taxonomy) for stats/methods.
 - [ ] **Endorsement:** If any author is a first-time arXiv submitter, obtain endorsement (institutional email + prior arXiv paper in same domain, or personal endorsement from an established arXiv author in the field). See [arXiv endorsement](https://info.arxiv.org/help/endorsement.html).

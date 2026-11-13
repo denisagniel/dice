@@ -798,7 +798,7 @@ trials in similar populations \citep{smith2023, jones2024}.
 - `.claude/rules/quality-philosophy.md` - Principles behind thresholds
 - `.claude/rules/quality-gates.md` - Scoring system
 - `CLAUDE.md` - Core principles section (80/90/95 table)
-- `meta-spec/RESEARCH_CONSTITUTION.md` - the twelve numbered workflow invariants
+- `meta-spec/RESEARCH_CONSTITUTION.md` - the numbered workflow invariants
 - Domain invariants by lane: `.claude/rules/r-code-conventions.md` §2–§3 (software), `.claude/rules/proof-protocol.md` (proofs), `.claude/rules/paper-protocol.md` (writing), `.claude/skills/simulations/SKILL.md` (simulations)
 
 ---
