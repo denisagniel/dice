@@ -1,0 +1,32 @@
+% Draft for main.tex (place after the TWFE proposition). derivation-checker, 2026-12-01. Verified by
+% scripts/c1-mean-reversion.R: PT gap -0.20697 (se 0.00028) vs formula -0.20730 at sigma_a^2=sigma_e^2=gamma=1, rho=1/2,
+% delta=0.05; SB gap -0.00038 (se 0.00053); boundary theta(0)=0.87477, PT -0.41437 vs -0.41459.
+% Requires \newtheorem{example} if the class lacks it (biometrika.cls defines example). Also reword main.tex:283:
+% "Assumption \ref{asmp:selection-twfe} is sufficient, not necessary (Example \ref{ex:mean-reversion} violates it while
+% stable bias holds), but it cannot simply be dropped: when assignment depends on the shock in the most recent
+% pre-period, the TWFE model does not imply Assumption \ref{stable-bias}, even with a correctly specified mean model and
+% overlap (Example \ref{ex:mean-reversion}, second part)."
+
+\begin{example}[Selection through an administrative lag]\label{ex:mean-reversion}
+Let $T=2$, with no covariates and $\lambda_t=0$, and let $Y_{it}(0)=\alpha_i+\epsilon_{it}$, where
+$\alpha_i\sim N(0,\sigma_\alpha^2)$ and $(\epsilon_{it})$ is a stationary Gaussian AR(1) process with
+autocorrelation $\rho\in[0,1)$ and marginal variance $\sigma_\epsilon^2$, independent of $\alpha_i$.
+Eligibility is determined from records that lag by one period:
+$A_i=\mathbb{1}\{V_i<\delta+(1-2\delta)\Phi(\gamma Y_{i,-1})\}$, with $V_i\sim U(0,1)$ independent of
+$(\alpha_i,\epsilon_{i,-2},\ldots,\epsilon_{i1})$, $\gamma>0$ and $\delta\in(0,1/2)$, so that Assumption \ref{asmp:positivity}
+holds on both windows. Assumption \ref{asmp:selection-twfe} fails, because $A_i$ depends on $\epsilon_{i,-1}$.
+But $Y_{i,-1}$ is a coordinate of both $\bW_{i0}=(Y_{i,-1},Y_{i0})$ and $\bW_{i,-1}=(Y_{i,-2},Y_{i,-1})$, and given it
+$A_i$ depends only on $V_i$. Hence $Y_{i1}(0)\indep A_i\mid\bW_{i0}$ and $Y_{i0}\indep A_i\mid\bW_{i,-1}$: both sides
+of Assumption \ref{stable-bias} are zero, and Assumption \ref{ignorability-assmp} holds as well. Parallel trends fails through mean reversion.
+Since $E(\epsilon_{i1}-\epsilon_{i0}\mid \epsilon_{i,-1},\alpha_i,V_i)=-\rho(1-\rho)\epsilon_{i,-1}$ and $P(A_i=1)=1/2$,
+\begin{align*}
+E\{Y_{i1}(0)-Y_{i0}(0)\mid A_i=1\}-E\{Y_{i1}(0)-Y_{i0}(0)\mid A_i=0\}
+=-(1-2\delta)\,2\sqrt{2/\pi}\,\frac{\gamma\sigma_\epsilon^2\rho(1-\rho)}{\sqrt{1+\gamma^2(\sigma_\alpha^2+\sigma_\epsilon^2)}},
+\end{align*}
+which is zero at $\rho=0$, tends to zero as $\rho\to1$, and is largest in magnitude at $\rho=1/2$: units selected for
+a high $Y_{i,-1}$ revert toward the mean, and difference-in-differences understates the effect.
+The interior lag is essential. If eligibility is instead based on $Y_{i0}$, which is in $\bW_{i0}$ but not in
+$\bW_{i,-1}$, then Assumption \ref{ignorability-assmp} still holds but Assumption \ref{stable-bias} fails: with
+$\sigma_\alpha^2=\sigma_\epsilon^2=\gamma=1$, $\rho=1/2$ and $\delta=0.05$, the left side of Assumption \ref{stable-bias}
+is $0$ and the right side is $0.875$, against a parallel-trends violation of $-0.415$.
+\end{example}

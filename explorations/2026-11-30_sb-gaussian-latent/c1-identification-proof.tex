@@ -1,0 +1,98 @@
+%======================================================================
+% Version of record: proof-writer draft 2026-12-01 — identification under stable bias with weak overlap.
+% Replaces the unnumbered display at main.tex:194--201. Not yet audited.
+% Environments: prop (main.tex:9); assumption, lemma, remark, proof (biometrika.cls:1896--1934).
+% biometrika.cls proof env prints "Proof" + optional arg: use \begin{proof}[of Proposition~\ref{...}].
+% Depends on Lemma~\ref{lem:overlap} (twfe-staggered-proof.tex); move to supplement before \ref resolves.
+% Notes from proof-writer:
+%  - main.tex:258 says W = X makes Assumption 4 "equivalent to" Assumption 5: wrong; it is implied by (rem:sb-cpt).
+%  - main.tex:194 should point to prop:dice-identification and asmp:weak-overlap, not Assumption 3.
+%  - Possible error: influence function eq. phi (main.tex:367-372) centres with -tau outside the bracket; the ATT EIF
+%    centres with -A tau/p inside. Same mean, different variance. The package (gdid.R OutputEstimates l.505-515) uses
+%    eif_final - tau, the same centring. Unresolved.
+%  - khan2010irregular (Khan & Tamer 2010, Econometrica 78:2021-2042) not in did-bib.bib; verify before adding.
+%  - Added integrability E{|Y_1(0)| | A=1} < inf. Stable bias is necessary as well as sufficient given the rest.
+%======================================================================
+
+\paragraph{Setting and conventions.}
+Units are independent and identically distributed; in proofs the index $i$ is dropped. The full data are
+$(\bX, Y_{-T},\ldots,Y_0, Y_1(0), Y_1(1), A)$ and the observed data are $\bO=(\bX, Y_{-T},\ldots,Y_0,Y_1,A)$ with law $P$.
+The windows are $\bW_{-1}=(\bX,Y_{-T},\ldots,Y_{-1})$ and $\bW_{0}=(\bX,Y_{-T+1},\ldots,Y_{0})$, Borel random vectors in a
+common Euclidean space. For an integrable $Z$ and $a\in\{0,1\}$ with $P(A=a)>0$, $E(Z\mid A=a):=E\{Z\,1(A=a)\}/P(A=a)$.
+Write $p=P(A=1)$. For $s\in\{0,1\}$ let $\pi_s$ be a Borel version of $w\mapsto P(A=1\mid \bW_{s-1}=w)$ and $\mu_s$ a
+Borel version of $w\mapsto E(Y_s\mid \bW_{s-1}=w, A=0)$, characterised by
+\begin{equation}\label{eq:mu-def}
+E\{(1-A)\,Y_s\,g(\bW_{s-1})\}=E\{(1-A)\,\mu_s(\bW_{s-1})\,g(\bW_{s-1})\}\quad\text{for every bounded Borel } g .
+\end{equation}
+
+\begin{assumption}[Moments, weak overlap on both windows, integrability]\label{asmp:weak-overlap}
+\leavevmode
+\begin{enumerate}
+\item[(a)] $p>0$; $E|Y_0|<\infty$, $E|Y_1|<\infty$, and $E\{|Y_1(0)|\mid A=1\}<\infty$.
+\item[(b)] For each $s\in\{0,1\}$, $\pi_s(\bW_{s-1})<1$ almost surely.
+\item[(c)] For each $s\in\{0,1\}$, $E\{|\mu_s(\bW_{s-1})|\mid A=1\}<\infty$.
+\end{enumerate}
+\end{assumption}
+
+\noindent Condition (b) does not depend on the version of $\pi_s$; Step~1 shows (b) makes (c) version-free.
+
+\begin{align*}
+\Theta_{\rm post}&:=E\bigl[E\{Y_1(0)\mid\bW_0,A=1\}-E(Y_1\mid\bW_0,A=0)\bigm| A=1\bigr],\\
+\Theta_{\rm pre}&:=E\bigl[E(Y_0\mid\bW_{-1},A=1)-E(Y_0\mid\bW_{-1},A=0)\bigm| A=1\bigr],
+\end{align*}
+$\tau^{\rm ign.}_s:=E(Y_s\mid A=1)-E\{\mu_s(\bW_{s-1})\mid A=1\}$, $\tau\sg:=\tau^{\rm ign.}_1-\tau^{\rm ign.}_0$ (eq.~\eqref{tau-dice}).
+
+\begin{prop}[Identification under stable bias]\label{prop:dice-identification}
+Under Assumptions~\ref{asmp:consistency}, \ref{asmp:anticipation} and \ref{asmp:weak-overlap}:
+(a) $\tau\sg$ is finite, depends on the full-data law only through $P$, and is version-free;
+(b) $\Theta_{\rm post}$, $\Theta_{\rm pre}$ are finite and $\tau-\tau\sg=\Theta_{\rm pre}-\Theta_{\rm post}$;
+(c) $\tau=\tau\sg$ if and only if Assumption~\ref{stable-bias} holds.
+\end{prop}
+
+\begin{proof}[of Proposition~\ref{prop:dice-identification}]
+\emph{Strategy.} Weak overlap makes the treated law of $\bW_{s-1}$ absolutely continuous w.r.t. the control law, so
+$\mu_s$ has an unambiguous, finite value on the treated (Step~1). Treated-side regressions collapse by the tower property
+(Step~2). The bias identity is then linear algebra (Step~3). Step~4 records where no anticipation enters.
+
+\emph{Step 1.} Fix $s$; $\bW=\bW_{s-1}$, $\pi=\pi_s$, $\mu=\mu_s$.
+(1a) $P(A=0)=E\{1-\pi(\bW)\}>0$ since $1-\pi(\bW)>0$ a.s.; so $0<p<1$.
+(1b) $P_{\bW\mid A=1}\ll P_{\bW\mid A=0}$: if $P(\bW\in N,A=0)=E[\{1-\pi(\bW)\}1_N(\bW)]=0$ then $1_N(\bW)=0$ a.s., so
+$P(\bW\in N,A=1)=0$.
+(1c) Conversely, absolute continuity with $N=\{\pi=1\}$ gives $P(\bW\in N)=0$: weak overlap is equivalent to (1b).
+(1d) $\mu$ exists (Doob--Dynkin) and two versions differ on a $P_{\bW\mid A=0}$-null, hence $P_{\bW\mid A=1}$-null, set;
+with (c), $\Psi_s:=E\{\mu_s(\bW_{s-1})\mid A=1\}\in\mathbb{R}$ is well defined.
+
+\emph{Step 2.} (2a) $E\{|Y_s|\mid A=1\}\le E|Y_s|/p$. (2b) Consistency: $E\{Y_1(1)\mid A=1\}=E(Y_1\mid A=1)$.
+(2c) Treated regressions $m_1$ of $Y_1(0)$ on $\bW_0$ and $m_0$ of $Y_0$ on $\bW_{-1}$ exist, need no overlap, and
+$E\{m_1(\bW_0)\mid A=1\}=E\{Y_1(0)\mid A=1\}$, $E\{m_0(\bW_{-1})\mid A=1\}=E(Y_0\mid A=1)$ (integrable by conditional Jensen).
+(2d) $\Theta_{\rm post}=E\{Y_1(0)\mid A=1\}-\Psi_1$, $\Theta_{\rm pre}=E(Y_0\mid A=1)-\Psi_0$, both finite.
+
+\emph{Step 3.} $\tau\sg=E(Y_1\mid A=1)-\Psi_1-\Theta_{\rm pre}$ and $\tau=E(Y_1\mid A=1)-\Psi_1-\Theta_{\rm post}$;
+subtract: $\tau-\tau\sg=\Theta_{\rm pre}-\Theta_{\rm post}$. Assumption~\ref{stable-bias} is $\Theta_{\rm post}=\Theta_{\rm pre}$.
+
+\emph{Step 4.} Steps 1--3 do not use no anticipation (Assumption~\ref{stable-bias} is in observed outcomes). With
+Assumptions~\ref{asmp:anticipation} and \ref{asmp:consistency}, $\bW_s(0)=\bW_s$, $Y_0(0)=Y_0$, and $\mu_1$ is a version of
+$E\{Y_1(0)\mid\bW_0,A=0\}$, so Assumption~\ref{stable-bias} is equality of the ignorability bias for the untreated
+potential outcome in periods $1$ and $0$.
+\end{proof}
+
+\begin{remark}[Outcome-free windows]\label{rem:sb-cpt}
+With $\bW_0=\bW_{-1}=\bX$ and $\delta_a(x)=E\{Y_1(0)-Y_0(0)\mid\bX=x,A=a\}$, Assumption~\ref{stable-bias} holds iff
+$E\{\delta_1(\bX)-\delta_0(\bX)\mid A=1\}=0$ (treated-weighted conditional parallel trends). Assumption~\ref{parallel-trends-cond}
+($\delta_1=\delta_0$ $P_{\bX\mid A=1}$-a.s.) implies it; the converse fails: $\bX\sim{\rm Bernoulli}(1/2)\indep A\sim{\rm Bernoulli}(1/2)$,
+$Y_0\equiv0$, $Y_1(0)=Y_1(1)=A(2\bX-1)$ gives $E\{\delta_1-\delta_0\mid A=1\}=0$ but $\delta_1(1)=1\ne0=\delta_0(1)$.
+So $\tau\scd$ identifies $\tau$ under a condition strictly weaker than Assumption~\ref{parallel-trends-cond}.
+\end{remark}
+
+\begin{remark}[What strong overlap adds]\label{rem:strong-overlap}
+If $\pi_s\le1-\epsilon$ a.s. on both windows: (1) Assumption~\ref{asmp:weak-overlap}(c) is automatic, with
+$E\{|\mu_s|\mid A=1\}\le(1-\epsilon)E|Y_s|/(\epsilon p)$ (Lemma~\ref{lem:overlap}); (2) with $EY_s^2<\infty$ the influence
+function centred at $A\tau\sg/p$,
+$\phi=p^{-1}[A\{Y_1-\mu_1(\bW_0)\}-R_1-A\{Y_0-\mu_0(\bW_{-1})\}+R_0-A\tau\sg]$,
+$R_s=(1-A)\frac{\pi_s}{1-\pi_s}\{Y_s-\mu_s(\bW_{s-1})\}$, is in $L_2$, with $ER_s^2\le\{(1-\epsilon)/\epsilon\}^2EY_s^2$;
+(3) weak overlap alone does not give this: $\bX\sim U(0,1)$, $A\mid\bX\sim{\rm Bernoulli}(\bX)$, $Y_0\equiv0$,
+$Y_1(0)=Y_1(1)=\xi$ Rademacher gives $ER_1^2=\int_0^1u^2/(1-u)\,du=\infty$ (cf.\ Khan \& Tamer, 2010).
+Strong overlap is for estimation and inference; identification needs only weak overlap.
+\end{remark}
+% Full step-by-step text (all named-result conditions verified) is in the proof-writer report of 2026-12-01; the
+% condensed steps above are the same argument. Re-expand from that report before the audit.
