@@ -1,0 +1,6 @@
+- 2026-11-30: deep-consultant proposed reflection result R and companion M; R-G verified (gap -0.0003 +/- 0.0003).
+- 2026-11-30: derivation-checker: symmetry not needed; boundary Y_0 breaks SB (0.43); non-Gaussian breaks mildly.
+- 2026-11-30: Chabé-Ferret case: DICE ~0, his asymmetric DIDM -0.080. Two-lag selection: sym DiD -0.33/-0.18, DICE 0.
+- 2026-12-01: proof-writer draft saved; overlap on W_{-1} needed (not in main.tex Assumption 3).
+- 2026-12-01: factor model: exact SB only under knife-edge f conditions (verified: gap 0.0006 vs 0.10 when broken).
+- 2026-12-01: TWFE single-period proof + staggered corollary saved (twfe-staggered-proof.tex). Exact at t=g; t>g needs (H).

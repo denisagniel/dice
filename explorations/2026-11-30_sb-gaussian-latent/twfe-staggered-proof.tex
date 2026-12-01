@@ -1,0 +1,149 @@
+% Version of record: proof-writer draft, 2026-12-01. Not yet audited. Not in supplement.tex.
+% Contents: (1) full proof of prop:twfe-stable-bias (single post period);
+%           (2) staggered corollary: exact at t = g; for t > g needs horizon condition (H) or a horizon-matched pre-period;
+%           (3) counterexample showing (H) cannot be dropped (gap rho(1-rho)beta);
+%           (4) check that Simulation 3 satisfies the corollary (main.tex:757, 761 are wrong).
+% Preamble additions needed in supplement.tex: \newtheorem{lemma}{Lemma}, \newtheorem{corollary}{Corollary}.
+% Notation: positivity constant written \delta (main.tex uses \epsilon for both constant and TWFE errors).
+
+\section{Proof of Proposition~\ref{prop:twfe-stable-bias}}\label{app:twfe-stable-bias}
+
+\subsection{Assumptions}
+Units are i.i.d.; drop the index $i$. Let $\bX\in\mathbb{R}^p$. Maintained:
+\begin{enumerate}
+\item[(T1)] Assumptions~\ref{asmp:consistency} and~\ref{asmp:anticipation}: $Y_1=Y_1(0)$ on $\{A=0\}$; $Y_t=Y_t(0)$ for $t\le 0$.
+\item[(T2)] $Y_t(0)=\alpha+\lambda_t+\epsilon_t$, $t=-T,\ldots,1$, $(\lambda_t)$ non-random.
+\item[(T3)] $E|\alpha|<\infty$, $E|\epsilon_t|<\infty$ for every $t$ (not stated in main text; needed for $E\{Y_1(0)\mid A=1\}$).
+\item[(T4)] $(\epsilon_t)_{t=-T}^{1}\indep(\bX,\alpha)$ and
+  \begin{equation}\label{eq:stat-shift}(\epsilon_{-T},\ldots,\epsilon_{0})\stackrel{d}{=}(\epsilon_{-T+1},\ldots,\epsilon_{1}).\end{equation}
+\item[(T5)] Assumption~\ref{asmp:selection-twfe}: $A\indep(\epsilon_t)_{t=-T}^{1}\mid(\bX,\alpha)$.
+\item[(T6)] $0<P(A=1)$ and $\pi(\bW_{0})\le 1-\delta$ a.s. for some $\delta\in(0,1)$, $\pi(\bw)=P(A=1\mid\bW_0=\bw)$.
+\end{enumerate}
+$\Theta_{\rm post}:=E[E\{Y_1(0)\mid\bW_0,A=1\}-E\{Y_1\mid\bW_0,A=0\}\mid A=1]$,
+$\Theta_{\rm pre}:=E[E\{Y_0\mid\bW_{-1},A=1\}-E\{Y_0\mid\bW_{-1},A=0\}\mid A=1]$.
+
+\subsection{Roadmap}
+(i) (T4)+(T5) give joint independence of shocks from $(\bX,\alpha,A)$.
+(ii) Hence $U_s=(\alpha,\bX,A,\epsilon_{s-T},\ldots,\epsilon_s)$ has the same law for $s=0,1$.
+(iii) Each side is the same measurable functional of the law of a detrended triple $(D,A,R)=h(U_s)$; the $\lambda_t$ cancel.
+(iv) Equal laws give equal functionals (Lemma~\ref{lem:law-functional}); overlap only makes the control regression well defined under the treated law.
+
+\begin{lemma}[Joint independence]\label{lem:joint-indep}
+If $\boldsymbol\epsilon\indep Q$ and $A\indep\boldsymbol\epsilon\mid Q$, then $\boldsymbol\epsilon\indep(Q,A)$.
+\end{lemma}
+\begin{proof}
+For Borel $E,F$: $P(\boldsymbol\epsilon\in E,(Q,A)\in F)=E[1\{(Q,A)\in F\}P(\boldsymbol\epsilon\in E\mid Q,A)]
+=E[1\{(Q,A)\in F\}P(\boldsymbol\epsilon\in E\mid Q)]=P(\boldsymbol\epsilon\in E)P((Q,A)\in F)$; extend by $\pi$--$\lambda$.
+\end{proof}
+
+\begin{lemma}[Stable-bias functionals are law-determined]\label{lem:law-functional}
+Let $(D,B,R),(D',B',R')$ take values in $\mathbb{R}^k\times\{0,1\}\times\mathbb{R}$ with
+(L1) $(D,B,R)\stackrel{d}{=}(D',B',R')$; (L2) $E|R|<\infty$; (L3) $0<P(B=1)<1$ and $P_{D\mid B=1}\ll P_{D\mid B=0}$.
+For non-random $c,c',\kappa,\kappa'$ put $W=D+c$, $Y=R+\kappa$, $W'=D'+c'$, $Y'=R'+\kappa'$; $\mu_b,\mu'_b$ versions of
+$E(Y\mid W,B=b)$, $E(Y'\mid W',B'=b)$; $\Theta=E\{\mu_1(W)-\mu_0(W)\mid B=1\}$, $\Theta'$ likewise. Then
+(a) $E\{|\mu_0(W)|\mid B=1\}<\infty$ iff $E\{|\mu'_0(W')|\mid B'=1\}<\infty$; (b) then $\Theta,\Theta'$ are version-free, finite, and equal.
+\end{lemma}
+\begin{proof}
+Step 1: Doob--Dynkin gives Borel $\varphi$ with $E(R\mid D,B)=\varphi(D,B)$; for bounded Borel $\psi$,
+$E\{R'\psi(D',B')\}=E\{R\psi(D,B)\}=E\{\varphi(D,B)\psi(D,B)\}=E\{\varphi(D',B')\psi(D',B')\}$ by (L1), so $\varphi(D',B')=E(R'\mid D',B')$.
+Step 2: $\sigma(W,B)=\sigma(D,B)$, so $\mu_b(w)=\kappa+\varphi(w-c,b)$, $\mu'_b(w')=\kappa'+\varphi(w'-c',b)$.
+Step 3: other versions agree $P_{D\mid B=1}$-a.e. for $b=1$, and $P_{D\mid B=0}$-a.e., hence $P_{D\mid B=1}$-a.e. by (L3), for $b=0$; same for primed by (L1).
+Step 4: $\Theta=\int\{\varphi(d,1)-\varphi(d,0)\}P_{D\mid B=1}(\mathrm{d}d)$, $\Theta'$ the same integral against $P_{D'\mid B'=1}=P_{D\mid B=1}$ by (L1).
+Finiteness of the $b=1$ term: $E\{|\varphi(D,1)|\mid B=1\}\le E|R|/P(B=1)$.
+\end{proof}
+
+\begin{lemma}[Overlap]\label{lem:overlap}
+$W$ random, $B$ binary, $p=P(B=1)>0$, $E|Y|<\infty$, $\pi(W)\le1-\delta$ a.s. With $C_\delta=\frac{(1-\delta)(1-p)}{\delta p}$:
+(1) $P(W\in N\mid B=1)\le C_\delta P(W\in N\mid B=0)$; (2) $E\{|\mu_0(W)|\mid B=1\}\le C_\delta E|Y|/(1-p)$.
+Under weak overlap $\pi(W)<1$ a.s., (1) becomes $P_{W\mid B=1}\ll P_{W\mid B=0}$.
+\end{lemma}
+\begin{proof}
+$\pi\le1-\delta\iff\pi\le\frac{1-\delta}{\delta}(1-\pi)$; so $P(W\in N,B=1)=E\{\pi1_N\}\le\frac{1-\delta}{\delta}P(W\in N,B=0)$, divide by $p$.
+(2): extend (1) to nonnegative $f$ by monotone convergence, take $f=|\mu_0|$, use conditional Jensen.
+Weak overlap: $E\{(1-\pi)1_N\}=0$ and $\pi<1$ force $1_N(W)=0$ a.s.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:twfe-stable-bias}]
+Step 1: Lemma~\ref{lem:joint-indep} with (T4),(T5): $(\epsilon_t)\indep(\alpha,\bX,A)$.
+Step 2: the law of $U_s$ is $P_{(\alpha,\bX,A)}\otimes P_{(\epsilon_{s-T},\ldots,\epsilon_s)}$; by \eqref{eq:stat-shift}, $U_1\stackrel{d}{=}U_0$.
+Step 3: $h(a,\bx,b,e_0,\ldots,e_T)=((\bx,a+e_0,\ldots,a+e_{T-1}),b,a+e_T)$; $(D^{\rm post},A,R^{\rm post})=h(U_1)$,
+$(D^{\rm pre},A,R^{\rm pre})=h(U_0)$, equal in law: (L1).
+Step 4: $\bW_0=D^{\rm post}+c^{\rm post}$, $Y_1(0)=R^{\rm post}+\lambda_1$, $\bW_{-1}=D^{\rm pre}+c^{\rm pre}$, $Y_0=R^{\rm pre}+\lambda_0$,
+with $c^{\rm post}=(\mathbf0_p,\lambda_{-T+1},\ldots,\lambda_0)$, $c^{\rm pre}=(\mathbf0_p,\lambda_{-T},\ldots,\lambda_{-1})$; (T1) gives $Y_1=Y_1(0)$ on $\{A=0\}$.
+Step 5: (L2) by (T3); (L3) and integrability by Lemma~\ref{lem:overlap} with $W=\bW_0$.
+Step 6: Lemma~\ref{lem:law-functional} gives $\Theta_{\rm post}=\Theta_{\rm pre}\in\mathbb{R}$.
+\end{proof}
+
+\begin{remark}[Overlap on $\bW_{-1}$ is implied]\label{rem:pre-overlap}
+$(D^{\rm post},A)\stackrel{d}{=}(D^{\rm pre},A)$, so $\pi_{-1}(\bW_{-1})\stackrel{d}{=}\pi(\bW_0)$; overlap on $\bW_0$ implies it on $\bW_{-1}$.
+(T6) may be weakened to $\pi(\bW_0)<1$ a.s. plus $E\{|E(Y_1\mid\bW_0,A=0)|\mid A=1\}<\infty$.
+\end{remark}
+
+\section{Stable bias under staggered adoption}\label{app:twfe-staggered}
+Periods $s=1,\ldots,\mathcal T$; absorbing adoption $A_{is}=1\{s\ge G_i\}$, $G_i\in\{1,\ldots,\mathcal T\}\cup\{\infty\}$;
+window length $L$, $\bW_{is}=(\bX_i,Y_{i,s-L+1},\ldots,Y_{is})$. For cohort $g$, target $t\ge g$,
+comparison $\mathcal C\subseteq\{t+1,\ldots,\mathcal T\}\cup\{\infty\}$:
+$\Theta_{\rm post}(g,t;\mathcal C)=E[E\{Y_t(\bzero_t)\mid\bW_{g-1},G=g\}-E\{Y_t\mid\bW_{g-1},G\in\mathcal C\}\mid G=g]$,
+$\Theta_{\rm pre}(g,t;\mathcal C)=E[E\{Y_{g-1}\mid\bW_{g-2},G=g\}-E\{Y_{g-1}\mid\bW_{g-2},G\in\mathcal C\}\mid G=g]$.
+Assumption~\ref{stable-bias-sa} is $\Theta_{\rm post}=\Theta_{\rm pre}$ with $\mathcal C=\{t+1,\ldots,\mathcal T,\infty\}$; Sim 3 uses $\mathcal C=\{\infty\}$.
+Fix $L+2\le g\le t\le\mathcal T$, $S=\{G\in\{g\}\cup\mathcal C\}$, $P_S=P(\cdot\mid S)$, $B=1\{G=g\}$.
+\begin{enumerate}
+\item[(S1)] i.i.d.; Assumptions~\ref{asmp:consistency-sa}, \ref{asmp:anticipation-sa}.
+\item[(S2)] $Y_s(\bzero_s)=\alpha+\lambda_s+\epsilon_s$; $E|\alpha|,E|\epsilon_s|<\infty$.
+\item[(S3)] $(\epsilon_s)\indep(\bX,\alpha)$, strictly stationary; used: $(\epsilon_{g-L-1},\ldots,\epsilon_{g-1})\stackrel{d}{=}(\epsilon_{g-L},\ldots,\epsilon_{g})$.
+\item[(S4)] $G\indep(\epsilon_s)_{s=1}^{\mathcal T}\mid(\bX,\alpha)$.
+\item[(S5)] $P(G=g),P(G\in\mathcal C)>0$; $\pi_S(\bW_{g-1})<1$ $P_S$-a.s.; $E[|E\{Y_t\mid\bW_{g-1},G\in\mathcal C\}|\mid G=g]<\infty$
+  (automatic under strong overlap within the comparison). Assumption~\ref{asmp:positivity-sa} (overlap against all units) does not imply (S5).
+\item[(H$_{g,t}$)] (only if $t>g$) a Borel $m$ with $E(\epsilon_t\mid\epsilon_{g-L},\ldots,\epsilon_{g-1})=m(\cdot)$ and
+  $E(\epsilon_{g-1}\mid\epsilon_{g-L-1},\ldots,\epsilon_{g-2})=m(\cdot)$; holds if shocks are serially independent or exchangeable.
+\end{enumerate}
+
+\begin{remark}[Selection on timing]\label{rem:selection-G}
+$G=f(\bX,\alpha,\eta)$ with $\eta\indep(\epsilon_s)\mid(\bX,\alpha)$ suffices for (S4); conversely (S4) gives such a representation
+on an extended space (transfer theorem; Kallenberg 2002 Prop.~6.13 --- check number). Excludes Ashenfelter-dip rules $G=\min\{s:Y_s<c\}$.
+\end{remark}
+
+\begin{corollary}[TWFE implies staggered stable bias]\label{cor:twfe-staggered}
+Under (S1)--(S5): (a) if $t=g$, $\Theta_{\rm post}(g,g;\mathcal C)=\Theta_{\rm pre}(g,g;\mathcal C)\in\mathbb{R}$;
+(b) if $t>g$ and (H$_{g,t}$), equality holds; (c) without (H) (b) can fail (Prop.~\ref{prop:horizon-cex}), but with $h=t-g+1$ and $g-L-h\ge1$
+the horizon-matched identity $\Theta_{\rm post}(g,t;\mathcal C)=E[E\{Y_{g-1}\mid\bW_{g-1-h},G=g\}-E\{Y_{g-1}\mid\bW_{g-1-h},G\in\mathcal C\}\mid G=g]$ holds under (S1)--(S5).
+\end{corollary}
+\begin{proof}
+Step 0: conditional expectations given $G=g$ or $G\in\mathcal C$ equal their $P_S$ versions given $B$; Lemma~\ref{lem:joint-indep}
+gives $(\epsilon_s)\indep(\alpha,\bX,G)$ under $P$, and since $S\in\sigma(G)$ the same holds under $P_S$ with unchanged shock law.
+Step 1: on $S$, all of $Y_{g-L-1},\ldots,Y_{g-1}$ are untreated, and on $\{G\in\mathcal C\}$ also $Y_t$; so $\bW_{g-1}=D^{\rm post}+c^{\rm post}$, $\bW_{g-2}=D^{\rm pre}+c^{\rm pre}$.
+Step 2a ($t=g$): $U^{\rm post}=(\alpha,\bX,G,\epsilon_{g-L},\ldots,\epsilon_g)\stackrel{d}{=}U^{\rm pre}=(\alpha,\bX,G,\epsilon_{g-L-1},\ldots,\epsilon_{g-1})$ under $P_S$;
+apply $\tilde h$ and Lemma~\ref{lem:law-functional} with (L3) from Lemma~\ref{lem:overlap} (weak-overlap clause) under $P_S$.
+Step 2b ($t>g$, (H)): $E_S(\epsilon_t\mid\alpha,\bX,G,\boldsymbol\epsilon^{\rm post})=m(\boldsymbol\epsilon^{\rm post})$; replacing $Y_t(\bzero_t)$ by $\lambda_t+\alpha+m(\boldsymbol\epsilon^{\rm post})$
+leaves both regressions unchanged; likewise on the pre side; the projected triples are equal in law; apply Lemma~\ref{lem:law-functional}.
+Step 2c: repeat 2a with windows shifted back by $h$.
+\end{proof}
+
+\begin{prop}[(H) cannot be dropped]\label{prop:horizon-cex}
+$L=1$, no $\bX$, $g\ge3$, $t=g+1$, $\mathcal C=\{\infty\}$; $\alpha\in\{0,1\}$ w.p. $1/2$; $(\epsilon_s)$ stationary Gaussian AR(1), $\rho\in(0,1)$, unit variance,
+indep. of $\alpha$; $P(G=g\mid\alpha,(\epsilon_s))=\tfrac14+\tfrac{\alpha}{2}$. Then (S1)--(S5) hold with $\delta=1/4$ and
+$\Theta_{\rm post}-\Theta_{\rm pre}=\rho(1-\rho)\beta$, $\beta>0$.
+\end{prop}
+\begin{proof}
+$E(\epsilon_{s+k}\mid\epsilon_s)=\rho^k\epsilon_s$. Post: $E\{\alpha+\epsilon_{g+1}\mid D^{\rm post},B\}=(1-\rho^2)E(\alpha\mid D^{\rm post},B)+\rho^2D^{\rm post}$, so
+$\Theta_{\rm post}=(1-\rho^2)\beta$, $\beta=E\{E(\alpha\mid D^{\rm post},B=1)-E(\alpha\mid D^{\rm post},B=0)\mid B=1\}$.
+Pre: $\Theta_{\rm pre}=(1-\rho)\beta$ by the same computation and equality in law. Difference $\rho(1-\rho)\beta$.
+$P(B=1)=1/2$, $q_1=P(\alpha=1\mid B=1)=3/4$, $q_0=1/4$; $E(\alpha\mid D=d,B=b)=q_br(d)/\{q_br(d)+1-q_b\}$, $r(d)=\phi(d-1)/\phi(d)$, strictly increasing in $q_b$; so $\beta>0$.
+\end{proof}
+
+\section{Simulation 3 satisfies Corollary~\ref{cor:twfe-staggered}}\label{app:sim3-check}
+Design (\texttt{scripts/run\_sim3\_twfe.R}): $\alpha\sim N(0,\sigma_\alpha^2)$, $\lambda_s=0.5s$, $\epsilon_{is}$ iid $N(0,1)$ independent of $(\alpha,G)$;
+$G\in\{5,7,9,\infty\}$ by multinomial logit in $\alpha$ with $(c_5,c_7,c_9)=(1.5,1.0,0.5)$; effect 2; no $\bX$; $t=g$, $\mathcal C=\{\infty\}$, $L\in\{1,2\}$.
+(S1)--(S4) hold; (H) not needed ($t=g$). Lemma: weak overlap and the integrability clause hold; strong overlap fails for every $\delta$
+(propensity odds $=E\{e^{c_g\alpha}\mid D=d,G=\infty\}\ge\exp\{c_g(L\bar m(d)-c_{\max})/(L+\sigma_\alpha^{-2})\}$, unbounded in $\bar m(d)$).
+Verdict: stable bias holds exactly in Sim 3 for each cohort; main.tex:761 (``may not hold exactly'') and main.tex:757 (``not perfectly satisfied'')
+are incorrect. Only strong overlap fails, an estimation/inference condition, consistent with RMSE growing in $\sigma_\alpha$ while bias stays near zero.
+Suggested replacement text for main.tex:761 and :757 is in the proof-writer report of 2026-12-01 (session transcript).
+
+% Other main.tex problems found:
+% - grouptime-tau-identified (main.tex:470-471) uses W_{i0}, A_i=0, W_{i,-1}; should be W_{iP}, \bAbar_{it}=\bzero_t, W_{i,P-1}.
+% - \bW_{it} undefined in the staggered section; T used for both window and panel length.
+% - asmp:positivity-sa is overlap against all units, not the comparison set.
+% - epsilon used for both TWFE errors and positivity constant (main.tex:183 vs 279).
+% - Sim 3 uses never-treated comparison; stable-bias-sa uses not-yet-treated; say which.
+% Unverified: Kallenberg Prop. 6.13 number; assumption that GDiD.DataProcess uses W_{g-1} post and W_{g-2} pre (check dice/R/gdid.R).

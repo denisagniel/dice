@@ -34,3 +34,4 @@ scripts/_stale_results_archive_*/
 
 # agent framework: local backups and runtime state (not shared)
 .claude/local/
+*.thm

@@ -1,20 +1,21 @@
-# CLAUDE.MD -- DICE Paper Revision Project
+# CLAUDE.MD -- DICE Paper (new submission to Biometrika)
 
-**Project:** Difference in Causal Estimators (DICE) Paper Revision for JASA
+**Project:** Difference in Causal Estimators (DICE)
 **Authors:** Denis Agniel, Max Rubinstein, Jessie Coe, Maria DeYoreo
-**Status:** Revise & Resubmit to Journal of the American Statistical Association
-**Submission ID:** JASA-T&M-2024-0333
+**Status:** Rejected at JASA (JASA-T&M-2024-0333, 2024-07-08; three referees and the AE). Rebuilding for a new
+submission to Biometrika.
+**Story and outline:** `paper_source/story.md`, `paper_source/outline.md` (approved 2026-12-01)
+**Plan:** `quality_reports/plans/2026-12-01_biometrika-revision-plan.md`
 
 ---
 
 ## Project Overview
 
-This paper proposes DICE (Difference in Causal Estimators), a unified framework for causal inference in panel data that bridges difference-in-differences and ignorability estimators through a "stable bias assumption." The paper received a revise & resubmit decision from JASA with substantive reviewer feedback requiring:
-
-1. **Positioning and literature review**: Address gaps in recent DiD literature (2024-2026), including Double ML for DiD, Local Projections-DiD, Synthetic Learner, and related work
-2. **Theoretical concerns**: Address reviewer skepticism about the stable bias assumption's validity in common data-generating processes
-3. **Methodological improvements**: Enhance simulations and empirical application
-4. **Clarity and presentation**: Improve conceptual exposition and address minor issues
+DICE identifies the ATT under a "stable bias" assumption: the bias of a lagged-outcome ignorability estimand equals that
+of its analogue on a window shifted back one period. The contribution is identification only; estimation is standard
+cross-fit DML. The new version leads with sufficient conditions (TWFE with selection on latent effects; stationary
+Gaussian noise with selection on latent effects and interior lags, where parallel trends and ignorability both fail)
+and states the boundary (selection on the latest pre-period outcome breaks stable bias).
 
 ---
 
@@ -42,9 +43,10 @@ dice/
 │   ├── plots/                       # Figures
 │   └── JASA_template_2021/          # JASA template files
 ├── jasa-review/                     # Review materials
-│   ├── JASA Review.pdf              # Reviewer 1 comments
-│   ├── report_dice.pdf              # Reviewer 2 comments
-│   └── JASA_2024_0333_rr.pdf        # Editor decision letter
+│   ├── JASA Review.pdf              # Referee 1
+│   ├── report_dice.pdf              # Referee 2 (counterexamples)
+│   ├── JASA_2024_0333_rr.pdf        # Referee 3
+│   └── FW ... Decision ....pdf      # Rejection letter + AE report
 ├── quality_reports/                 # Plans, session logs
 ├── explorations/                    # Research sandbox for new ideas
 ├── scripts/                         # R analysis scripts
@@ -53,27 +55,11 @@ dice/
 
 ---
 
-## Current Task: Paper Revision
+## Current Task
 
-### Key Reviewer Concerns
-
-**Reviewer 1 (mostly positive):**
-- Additional relevant literature (Chang 2020 DML-DiD, Local Projections-DiD, Synthetic Learner)
-- Clarify comparison with cDiD
-- Clarify contributions vs existing work
-- Connection to synthetic control method needs work
-- Minor: conceptual diagram would help, nomenclature issues
-
-**Reviewer 2 (major theoretical concerns):**
-- Stable bias assumption (Assumption 4) may not hold in typical models
-- Provides counterexamples showing assumption fails with:
-  - Selection based on past outcomes
-  - Latent heterogeneity
-- Questions whether results are robust enough for real applications
-- Simulation setup needs improvement (clearer scenarios)
-- Empirical application concerns (no anticipation assumption may be violated)
-
-**Editor:** Revise & resubmit with thorough response to theoretical concerns
+Follow the approved plan (`quality_reports/plans/2026-12-01_biometrika-revision-plan.md`). Decisions to date are in
+`quality_reports/plans/2026-11-30_resubmission-decisions.md`. Theory drafts and verification scripts are in
+`explorations/2026-11-30_sb-gaussian-latent/`; reviews in `quality_reports/reviews/`.
 
 ---
 
@@ -128,20 +114,8 @@ python scripts/quality_score.py paper_source/main.tex
 
 ---
 
-## Immediate Next Steps
-
-1. **Literature review**: Identify and incorporate 2024-2026 papers
-2. **Theoretical response**: Address stable bias assumption concerns
-3. **Simulation improvements**: Redesign to address reviewer concerns
-4. **Empirical application**: Address anticipation concerns or provide robustness checks
-5. **Positioning**: Clarify contribution relative to existing work
-
----
-
 ## Notes
 
-- Original submission was JASA-T&M-2024-0333
-- Paper has been "languishing" for ~2 years since initial submission
-- Need to account for literature developments in that gap
-- Reviewers are generally supportive but have substantive concerns
-- Response must be thorough and address theoretical concerns head-on
+- JASA AE's rejection reasons: stable bias "rules out dynamic selection"; estimator "lifted" from the DR literature.
+- The Medicare data used in the old application are no longer accessible; new illustrations are county Medicaid
+  expansion (main) and Opportunity Zones (supplement).
