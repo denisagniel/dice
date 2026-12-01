@@ -602,7 +602,6 @@ StaggeredAdoptionEffects <- function(data,
 
   if (!is.null(cohort_weights)) {
     assert_that(all(cohort_weights > 0))
-    cohort_weights = cohort_weights / sum(cohort_weights)
   }
 
   procdat = GDiD.StaggeredDataProcess(data,
@@ -624,6 +623,12 @@ StaggeredAdoptionEffects <- function(data,
 
   assert_that(length(procdat) > 0, msg = "Not possible to compute estimate given
               input number of lags, bias estimates, and available data")
+
+  if (!is.null(cohort_weights)) {
+    assert_that(length(cohort_weights) == length(dropped),
+                msg = "Supply one cohort weight per treated cohort")
+    cohort_weights = cohort_weights[!dropped] / sum(cohort_weights[!dropped])
+  }
 
   if (is.null(cohort_weights)) {
     number_post_estimates = map_dbl(procdat, length)
@@ -1027,6 +1032,8 @@ CohortTimeVariance <- function(eif_data,
 #' @return an estimate of the variance of the weighted average
 CohortAverageVariance <- function(result_list,
                                   cohort_weights) {
+
+  assert_that(length(cohort_weights) == length(result_list))
 
   unit_count = result_list %>%
     map(~select(.x, id, cluster_id)) %>%
