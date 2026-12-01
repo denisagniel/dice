@@ -601,7 +601,7 @@ StaggeredAdoptionEffects <- function(data,
   time_weights = NULL
 
   if (!is.null(cohort_weights)) {
-    assert_that(all(cohort_weights) > 0)
+    assert_that(all(cohort_weights > 0))
     cohort_weights = cohort_weights / sum(cohort_weights)
   }
 
@@ -662,9 +662,7 @@ StaggeredAdoptionEffects <- function(data,
       mutate(cohort = cohort_ids[i], cohort_weight = cohort_weights[i])
   }
 
-  res = res %>%
-    bind_rows() %>%
-    select(-weights)
+  res = bind_rows(res)
 
   if (length(procdat) > 1) {
 
@@ -680,10 +678,12 @@ StaggeredAdoptionEffects <- function(data,
           filter(periods_post == "average") %>%
           group_by(estimator) %>%
           reframe(estimate = sum(estimate * cohort_weight)) %>%
-          mutate(varest = c(CohortAverageVariance(bias,  cohort_weights),
-                            CohortAverageVariance(ign, cohort_weights),
-                            CohortAverageVariance(gign, cohort_weights)),
-                 lci = estimate - threshold * sqrt(varest),
+          left_join(tibble(estimator = c("Bias", "Ign", "gIgn"),
+                           varest = c(CohortAverageVariance(bias, cohort_weights),
+                                      CohortAverageVariance(ign, cohort_weights),
+                                      CohortAverageVariance(gign, cohort_weights))),
+                    by = "estimator") %>%
+          mutate(lci = estimate - threshold * sqrt(varest),
                  uci = estimate + threshold * sqrt(varest),
                  periods_post = "average")
       ) %>%
@@ -977,19 +977,21 @@ CohortTimeVariance <- function(eif_data,
   eif_col = grep("eif", names(eif_data[[1]]), value = TRUE)
 
   final_data = map2(eif_data, time_weights,
-                    ~mutate(.x, eif_final = !!sym(eif_col) * .y)) %>%
-    reduce(left_join, by = c("id", "cluster_id"))
+                    ~transmute(.x, id, cluster_id, eif_final = !!sym(eif_col) * .y)) %>%
+    reduce(left_join, by = c("id", "cluster_id")) %>%
+    left_join(select(eif_data[[1]], id, cluster_id, A), by = c("id", "cluster_id"))
 
   eif_final_cols <- grep("^eif_final", names(final_data), value = TRUE)
   final_data$eif_final <- rowSums(final_data[, eif_final_cols, drop = FALSE], na.rm = TRUE)
 
   estimate = mean(final_data$eif_final)
+  p = mean(final_data$A)
 
   sample_size = nrow(final_data)
 
   varest = final_data %>%
     group_by(cluster_id) %>%
-    summarize(eif = sum(eif_final - estimate)) %>%
+    summarize(eif = sum(eif_final - A * estimate / p)) %>%
     summarize(variance_estimate = sum(eif^2) / sample_size^2) %>%
     .$variance_estimate
 
@@ -1004,97 +1006,51 @@ CohortTimeVariance <- function(eif_data,
   )
 
   resdat = final_data %>%
-    select(eif_final, id, cluster_id)
+    select(eif_final, id, cluster_id, A)
 
   list(res = res, resdat = resdat)
 }
 
-#' CohortAverageVariance: calculate the variance of the average of cohort-specific
+#' CohortAverageVariance: variance of a weighted average of cohort-specific
 #' estimates
 #'
-#' @param result_list list of results
+#' Cohorts share never-treated units, so their estimates are correlated. Each
+#' cohort's influence function is centred at A * tau_c / p_c and rescaled by
+#' N / n_c, then all are summed per unit over the union of the N units; the
+#' cluster-robust variance of that stacked influence function is the variance of
+#' sum_c w_c tau_c, covariances included.
+#'
+#' @param result_list list of resdat data frames (eif_final, id, cluster_id, A),
+#' one per cohort
 #' @param cohort_weights weight to put on each cohort effect
 #'
 #' @return an estimate of the variance of the weighted average
-CohortAverageVariance2 <- function(result_list,
-                                  cohort_weights) {
-
-  full_data = reduce(result_list, full_join, by = c("id", "cluster_id")) %>%
-    mutate_at(vars(matches("eif")), ~replace_na(., 0))
-
-  cohort_weights = (nrow(full_data) / map_dbl(result_list, nrow)) * cohort_weights
-
-  sample_size = nrow(full_data)
-
-  eif_cols <- grep("eif", names(full_data), value = TRUE)
-  variance_estimate_data <- full_data %>%
-    mutate(eif = as.numeric(as.matrix(.[, eif_cols]) %*% cohort_weights))
-
-  tau = mean(variance_estimate_data$eif)
-
-  variance_estimate = variance_estimate_data %>%
-    group_by(cluster_id) %>%
-    summarize(eif = sum(eif - tau)) %>%
-    summarize(varest = sum(eif^2) / sample_size^2) %>%
-    .$varest
-
-  variance_estimate
-}
-
 CohortAverageVariance <- function(result_list,
                                   cohort_weights) {
 
-  cov_terms = expand.grid(
-    indices1 = 1:length(result_list),
-    indices2 = 1:length(result_list)
-  ) %>%
-    filter(indices1 > indices2)
+  unit_count = result_list %>%
+    map(~select(.x, id, cluster_id)) %>%
+    bind_rows() %>%
+    distinct() %>%
+    nrow()
 
-  sample_sizes = map(result_list, ~nrow(.x))
+  stacked = pmap(list(result_list, cohort_weights, seq_along(result_list)),
+                 function(dat, w, k) {
+                   tau = mean(dat$eif_final)
+                   p = mean(dat$A)
+                   transmute(dat, id, cluster_id,
+                             !!sprintf("psi%s", k) := w * (unit_count / nrow(dat)) *
+                               (eif_final - A * tau / p))
+                 }) %>%
+    reduce(full_join, by = c("id", "cluster_id")) %>%
+    mutate(across(starts_with("psi"), ~replace_na(.x, 0)))
 
-  tau_list = map(result_list, ~mean(.x$eif_final))
+  stacked$psi = rowSums(stacked[, grep("^psi", names(stacked))])
 
-  var_p1 = pmap(list(result_list, tau_list, sample_sizes),
-                ~..1 %>%
-                  group_by(cluster_id) %>%
-                  summarize(eif = sum(eif_final - ..2)) %>%
-                  summarize(var_est = sum(eif^2) / ..3^2)) %>%
-    map2(cohort_weights, ~.x * .y^2) %>%
-    reduce(`+`)
-
-  var_p2 = map2(cov_terms$indices1, cov_terms$indices2,
-                 ~CalculateCovariance(result_list[[.x]],
-                                      result_list[[.y]],
-                                      cohort_weights[c(.x, .y)])) %>%
-    reduce(`+`)
-
-  as.numeric(var_p1 + 2 * var_p2)
-}
-
-#' CalculateCovariance calculates the covariance between EIFs among shared units between two dataframes
-#'
-#' @param data1 dataframe with eif_final as a column
-#' @param data2 dataframe with eif_final as a column
-#' @param weights what weights are put on each column in the final average
-#'
-#' @return an estimate of two times the weighted covariance
-
-CalculateCovariance <- function(data1, data2, weights) {
-  all_data = full_join(data1, data2, by = c("id", "cluster_id")) %>%
-    replace_na(list(eif_final.x = 0, eif_final.y = 0))
-
-  sample_size = nrow(all_data)
-
-  shared_data = all_data %>%
+  stacked %>%
     group_by(cluster_id) %>%
-    summarize(eif_final.x = sum(eif_final.x),
-              eif_final.y = sum(eif_final.y)) %>%
-    ungroup()
-
-  number_groups = nrow(shared_data)
-
-  cov.est = number_groups * (weights[1] * weights[2]) * cov(shared_data$eif_final.x, shared_data$eif_final.y) / sample_size^2
-
-  cov.est
+    summarize(psi = sum(psi)) %>%
+    summarize(varest = sum(psi^2) / unit_count^2) %>%
+    .$varest
 }
 
