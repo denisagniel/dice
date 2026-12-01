@@ -67,3 +67,7 @@
   Synthetic Learner positioning; lagged-outcome debate (Angrist–Pischke, Ding–Li, Roth et al. §4.2, CPT-given-lags =
   mean independence); conceptual diagram; R3 minor points (notation, expit, Kellogg, Cattaneo, typos). Convert to
   Biometrika format now. main.tex confirmed as baseline (jasa-submission.tex = 2024 original, kept for reference).
+- Biometrika requirements (author instructions, fetched 2026-12-01): regular papers normally < 20 pages; supplement as a
+  separate PDF; arXiv posting required before submission (exemption must be justified); alt text under every figure
+  caption; datasets cited with DOI/accession. Converted main.tex runs 22 pages of main text (refs start p.23) before
+  the Phase 4 rewrite. Decision for Denis: arXiv posting.

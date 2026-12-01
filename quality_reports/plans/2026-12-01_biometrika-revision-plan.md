@@ -78,7 +78,7 @@ finished section; commit per section.
 
 ## Phase 5 — Full-draft review and submission package
 referee-simulator (Biometrika), identification-auditor, numbers-auditor, figure-table-critic, coherence-check,
-proofreader; Biometrika cover letter. Quality bar: no Critical or Major findings left open in the referee-simulator and
+proofreader; alt text under every figure caption; Biometrika cover letter; arXiv posting. Quality bar: no Critical or Major findings left open in the referee-simulator and
 identification-auditor reports (`scripts/quality_score.py` is not implemented), and the draft within Biometrika's
 length limit (page/word count recorded).
 Closeout: commit; exploration SESSION_LOG and MEMORY [LEARN] entries; plan status COMPLETED.
@@ -86,6 +86,7 @@ Closeout: commit; exploration SESSION_LOG and MEMORY [LEARN] entries; plan statu
 ## Decisions still needed from Denis
 - Phase 0.3 items (coauthors, length, carried-over JASA points).
 - Disclose the JASA history in the Biometrika cover letter?
+- arXiv posting before submission (Biometrika requires it unless an exemption is justified).
 - SC spec: P2 favorable or residual-bias; confirm the theory's T is the window k and supply explicit q_s; headline
   window k = T_0 − 1; "competitive" = RMSE ratio ≤ 1.10; N1 = 150 / N0 = 450; code in `simulations/` or `scripts/`.
 - Proposition M in or out (before §3).
