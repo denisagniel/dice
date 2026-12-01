@@ -57,9 +57,10 @@ decides whether the study stays in the supplement.
 
 ## Phase 4 — Manuscript, section by section (write-section; Denis approves each paragraph bullet)
 Order: §2 → §3 → §4 → §5 → §6 → §1 → abstract → supplement. Proposition M decided before §3.
+- Fix the influence function in eq. phi (centre at A·τ/p) to match the corrected package.
 - §2: numbered identification proposition; Assumption 3 covers both windows; W = X case stated as treated-weighted
   conditional parallel trends (not equivalent to Assumption 5).
-- §3 (merged): TWFE proposition + staggered corollary with (H) defined; Gaussian proposition; `ex:mean-reversion`;
+- §3 (merged): TWFE proposition + staggered corollary with the horizon-matched pre-period (matches gdid.R); Gaussian proposition; `ex:mean-reversion`;
   same-lag and symmetric-DiD results; boundary, time-varying-variance and factor-model remarks; exact-check table.
 - §4: regroup Sims 1–3 by whether C2 holds; arms outside C2 to the supplement; fix main.tex:757/761.
 - §5 Medicaid illustration. §6 discussion (no anticipation, Gaussianity, what is untested).

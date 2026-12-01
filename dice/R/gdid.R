@@ -477,6 +477,8 @@ OutputEstimates <- function(eif_data,
 #' FALSE otherwise
 #'
 #' @return a one number estimate of the input variance
+# The ATT estimator is a ratio with estimated p = mean(A), so its influence
+# function is eif - A * tau / p, not eif - tau.
 EIFVarianceEstimate <- function(eif_data,
                                 bias_weights = NULL,
                                 bias_estimate = FALSE) {
@@ -489,13 +491,15 @@ EIFVarianceEstimate <- function(eif_data,
 
     id = eif_data[[1]]$id
 
+    treated = eif_data[[1]]$A
+
     eif_mat = map(eif_data, ~select(.x, eif.att)) %>%
       bind_cols() %>%
       set_names(sprintf("V%s", 1:ncol(.)))
 
     bias_col_idx <- grep(col_match, names(eif_mat))
     variance_estimate <- eif_mat %>%
-      cbind(tibble(cluster_id = cluster_id, id = id)) %>%
+      cbind(tibble(cluster_id = cluster_id, id = id, A = treated)) %>%
       mutate(eif.b = as.numeric(as.matrix(eif_mat[, bias_col_idx]) %*% bias_weights))
 
     sample_size = length(id)
@@ -504,13 +508,14 @@ EIFVarianceEstimate <- function(eif_data,
 
       variance_estimate_data = variance_estimate %>%
         mutate(eif_final = V1 - eif.b) %>%
-        select(eif_final, id, cluster_id)
+        select(eif_final, id, cluster_id, A)
 
       tau = mean(variance_estimate_data$eif_final)
+      p = mean(variance_estimate_data$A)
 
       variance_estimate = variance_estimate_data %>%
         group_by(cluster_id) %>%
-        summarize(eif = sum(eif_final - tau)) %>%
+        summarize(eif = sum(eif_final - A * tau / p)) %>%
         summarize(variance_estimate = sum(eif^2) / sample_size^2) %>%
         .$variance_estimate
     }
@@ -518,12 +523,13 @@ EIFVarianceEstimate <- function(eif_data,
     if (bias_estimate == TRUE) {
 
       tau = mean(variance_estimate$eif.b)
+      p = mean(variance_estimate$A)
 
       variance_estimate_data = variance_estimate
 
       variance_estimate = variance_estimate_data %>%
         group_by(cluster_id) %>%
-        summarize(eif = sum(eif.b - tau)) %>%
+        summarize(eif = sum(eif.b - A * tau / p)) %>%
         summarize(variance_estimate = sum(eif^2) / sample_size^2) %>%
         .$variance_estimate
     }
@@ -534,13 +540,14 @@ EIFVarianceEstimate <- function(eif_data,
     sample_size = length(eif_data$id)
 
     variance_estimate_data = eif_data %>%
-      select(eif.att, id, cluster_id)
+      select(eif.att, id, cluster_id, A)
 
     tau = mean(variance_estimate_data$eif.att)
+    p = mean(variance_estimate_data$A)
 
     variance_estimate = variance_estimate_data %>%
       group_by(cluster_id) %>%
-      summarize(eif = sum(eif.att - tau)) %>%
+      summarize(eif = sum(eif.att - A * tau / p)) %>%
       summarize(variance_estimate = sum(eif^2) / sample_size^2) %>%
       .$variance_estimate
   }

@@ -71,3 +71,9 @@
   separate PDF; arXiv posting required before submission (exemption must be justified); alt text under every figure
   caption; datasets cited with DOI/accession. Converted main.tex runs 22 pages of main text (refs start p.23) before
   the Phase 4 rewrite. Decision for Denis: arXiv posting.
+- Gate 1 (Denis, 2026-12-01): fix EIF centring in main.tex eq. phi and gdid.R and rerun Sims 1-3 (lifts "no new runs"
+  for those); skip the GLM-5 cross-family check (omo runtime missing; noted); fold minor proof fixes into Phase 4;
+  staggered horizon-matched vs (H): under discussion.
+- Staggered (Denis, 2026-12-01, supersedes condition (H)): state the horizon-matched pre-period for t > g (placebo
+  looks back h steps); matches gdid.R; holds under TWFE stationarity alone. Cost: needs g − L − h ≥ 1, limits horizons
+  in short-pre-period cohorts (e.g. Medicaid 2014).

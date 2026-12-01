@@ -29,8 +29,8 @@ bias identifies the ATT and holds in dynamic-selection models where parallel tre
 - **C1** Under overlap on both windows, stable bias identifies the ATT as τ^DICE.
   — main.tex:196–209 — `have (informal)`; `need: numbered proposition; Assumption 3 to cover W_{-1}; weak overlap + integrability (Denis)`
 - **C2** Stable bias holds under TWFE with selection on latent effects, and under stationary Gaussian noise with selection on latent effects and interior lags.
-  — twfe-staggered-proof.tex (single period; staggered at t = g or under H); gauss-stable-bias-proof.tex; scripts/ `have (numerical)`; Sim 3 meets the corollary
-  — `need: proof audits; define H in main.tex; fix main.tex:757/761; check R2 latent-heterogeneity example`
+  — twfe-staggered-proof.tex (single period; staggered, horizon-matched); gauss-stable-bias-proof.tex; scripts/ `have (numerical)`; Sim 3 meets the corollary
+  — `need: proof audits; fix main.tex:757/761; check R2 latent-heterogeneity example`
 - **C3** Where C2 holds, same-lag conditioning and symmetric DiD can be biased while DICE is not.
   — Chabé-Ferret (2017) Thm 1; dice-cf-check2.R (−0.080 vs ≈0); dice-symdid.R (−0.33/−0.18 vs 0) — `have (numerical)`
 - **C4** Stable bias fails under selection on the latest outcome or heterogeneous dynamics, mildly under non-Gaussian noise, and except on knife-edge paths under factor models.
